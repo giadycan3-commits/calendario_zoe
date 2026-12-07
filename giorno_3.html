@@ -1,0 +1,2203 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Missione Natale: Dal Laboratorio al Camino</title>
+    <link rel="stylesheet" href="tailwind.css">
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka+One&family=Nunito:wght@600;700;800&display=swap" rel="stylesheet">
+    <style>
+        html, body {
+            width: 100vw;
+            height: 100dvh;
+            margin: 0;
+            padding: 0;
+            font-family: 'Nunito', sans-serif;
+            background: radial-gradient(circle at top, #1e3a8a, #0f172a);
+            overflow: hidden;
+            touch-action: none;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+        h1, h2, .title-font {
+            font-family: 'Fredoka One', cursive;
+            letter-spacing: 0.5px;
+        }
+        canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+            border-radius: 0.9rem;
+            touch-action: none;
+        }
+        .btn-festive {
+            transition: all 0.15s cubic-bezier(0.34, 1.56, 0.64, 1);
+            box-shadow: 0 4px 0 rgba(0, 0, 0, 0.35);
+        }
+        .btn-festive:active {
+            transform: translateY(3px);
+            box-shadow: 0 1px 0 rgba(0, 0, 0, 0.35);
+        }
+        .candy-border {
+            background: repeating-linear-gradient(
+                45deg,
+                #dc2626,
+                #dc2626 12px,
+                #ffffff 12px,
+                #ffffff 24px
+            );
+            padding: 5px;
+            border-radius: 1.25rem;
+            box-shadow: 0 15px 30px -10px rgba(0, 0, 0, 0.65);
+        }
+    </style>
+</head>
+<body class="w-screen h-[100dvh] flex flex-col items-center justify-between p-2 sm:p-3 pb-[max(0.5rem,env(safe-area-inset-bottom))] text-white overflow-hidden">
+
+    <!-- BARRA SUPERIORE (HUD) -->
+    <header id="hud" class="w-full max-w-5xl shrink-0 flex flex-wrap items-center justify-between gap-1.5 sm:gap-2 bg-slate-900/85 backdrop-blur-md border-2 border-amber-400/50 rounded-2xl px-2.5 py-1.5 sm:px-3.5 sm:py-2 shadow-lg z-10">
+        <div class="flex items-center gap-2 sm:gap-3">
+            <span class="bg-red-600 text-white font-extrabold px-2.5 py-1 rounded-xl text-xs sm:text-sm shadow border border-red-400 whitespace-nowrap">
+                LIVELLO <span id="hud-level">1</span>/4
+            </span>
+            <span id="hud-phase" class="text-amber-300 font-bold text-xs sm:text-base truncate max-w-[145px] sm:max-w-none">
+                Preparazione
+            </span>
+        </div>
+
+        <div class="flex items-center gap-2 sm:gap-4">
+            <!-- Vite / Energia Slitta -->
+            <div class="flex items-center gap-1 bg-slate-800 px-2 py-1 rounded-xl border border-slate-700" title="Energia Slitta">
+                <span class="text-xs sm:text-base">❤️</span>
+                <span id="hud-lives" class="font-extrabold text-rose-400 text-xs sm:text-base">3</span>
+            </div>
+
+            <!-- Timer / Obiettivo -->
+            <div class="flex items-center gap-1 bg-slate-800 px-2 py-1 rounded-xl border border-slate-700">
+                <span id="hud-timer-icon" class="text-xs sm:text-base">⏱️</span>
+                <span id="hud-timer" class="font-extrabold text-sky-300 text-xs sm:text-base">60s</span>
+            </div>
+
+            <!-- Punteggio -->
+            <div class="flex items-center gap-1 bg-slate-800 px-2 py-1 rounded-xl border border-slate-700">
+                <span class="text-xs sm:text-base">⭐</span>
+                <span id="hud-score" class="font-extrabold text-amber-300 text-xs sm:text-base">0</span>
+            </div>
+
+            <!-- Pulsante Audio -->
+            <button id="btn-audio" class="btn-festive bg-emerald-600 hover:bg-emerald-500 text-white p-1.5 sm:p-2 rounded-xl text-xs sm:text-base" title="Attiva/Disattiva Musica e Suoni">
+                🔊
+            </button>
+        </div>
+    </header>
+
+    <!-- AREA DI GIOCO PRINCIPALE -->
+    <main class="relative w-full max-w-5xl flex-1 my-1.5 sm:my-2 flex items-center justify-center min-h-0 overflow-hidden">
+        <div class="candy-border w-full h-full flex items-center justify-center relative">
+            <div class="w-full h-full bg-slate-950 rounded-xl overflow-hidden relative">
+                <canvas id="gameCanvas"></canvas>
+
+                <!-- BARRA AZIONI FASE 2 (dentro la cornice di gioco, sempre visibile) -->
+        <!-- Controlli Fase 2 (Tablet & Touch ottimizzati) -->
+        <div id="phase2-controls" class="hidden absolute bottom-0 left-0 right-0 z-10 flex flex-wrap items-center justify-center gap-2 px-2 py-2 bg-slate-900/90 border-t-2 border-amber-400/40 shadow-lg">
+            <button id="btn-rotate-gift" class="btn-festive flex-1 sm:flex-initial min-w-[115px] bg-amber-500 hover:bg-amber-400 text-slate-950 font-extrabold px-3.5 py-2.5 rounded-xl text-xs sm:text-base flex items-center justify-center gap-1.5">
+                🔄 RUOTA (R)
+            </button>
+            <button id="btn-clear-sleigh" class="btn-festive flex-1 sm:flex-initial min-w-[115px] bg-slate-700 hover:bg-slate-600 text-white font-extrabold px-3.5 py-2.5 rounded-xl text-xs sm:text-base border border-slate-500 flex items-center justify-center gap-1.5">
+                🧹 SVUOTA
+            </button>
+            <button id="btn-confirm-sleigh" class="btn-festive flex-[2] sm:flex-initial min-w-[165px] bg-emerald-600 hover:bg-emerald-500 disabled:opacity-40 disabled:pointer-events-none text-white font-extrabold px-4 py-2.5 rounded-xl text-xs sm:text-base border border-emerald-300 flex items-center justify-center gap-1.5" disabled>
+                🚀 PARTI CON LA SLITTA!
+            </button>
+        </div>
+
+
+                <!-- OVERLAY SCHERMATE (Menu, Tutorial Fase, Vittoria/Sconfitta) -->
+                <div id="overlay" class="absolute inset-0 bg-slate-950/88 backdrop-blur-sm flex flex-col items-center justify-center p-3 sm:p-6 text-center z-20 transition-opacity duration-300 overflow-y-auto">
+                    <div id="overlay-card" class="bg-gradient-to-b from-slate-800 to-slate-900 border-4 border-amber-400 rounded-3xl p-4 sm:p-7 max-w-lg w-full shadow-2xl transform transition-transform my-auto">
+                        <div id="overlay-badge" class="inline-block bg-red-600 text-white text-xs sm:text-sm font-extrabold px-3.5 py-1 rounded-full mb-2 uppercase tracking-wider shadow">
+                            Edizione Speciale Natale
+                        </div>
+                        <h1 id="overlay-title" class="text-2xl sm:text-4xl text-amber-300 drop-shadow mb-2">
+                            Missione Natale
+                        </h1>
+                        <p id="overlay-desc" class="text-slate-200 text-xs sm:text-base mb-4 leading-relaxed">
+                            Aiuta gli elfi a preparare i regali, caricali perfettamente sulla slitta e guida Babbo Natale sopra i tetti per consegnarli tutti!
+                        </p>
+
+                        <!-- Selezione rapida livello nel menu principale -->
+                        <div id="level-selector" class="mb-4">
+                            <p class="text-xs uppercase tracking-wider text-amber-300/90 font-bold mb-1.5">Seleziona Livello di Partenza:</p>
+                            <div class="grid grid-cols-4 gap-2">
+                                <button data-lvl="1" class="lvl-btn btn-festive bg-emerald-600 text-white font-bold py-2 rounded-xl border-2 border-amber-300">1</button>
+                                <button data-lvl="2" class="lvl-btn btn-festive bg-slate-700 hover:bg-slate-600 text-white font-bold py-2 rounded-xl border-2 border-transparent">2</button>
+                                <button data-lvl="3" class="lvl-btn btn-festive bg-slate-700 hover:bg-slate-600 text-white font-bold py-2 rounded-xl border-2 border-transparent">3</button>
+                                <button data-lvl="4" class="lvl-btn btn-festive bg-slate-700 hover:bg-slate-600 text-white font-bold py-2 rounded-xl border-2 border-transparent">4</button>
+                            </div>
+                        </div>
+
+                        <!-- Box Istruzioni Specifiche della Fase -->
+                        <div id="overlay-tips" class="hidden bg-slate-950/75 border border-slate-700 rounded-2xl p-3 mb-4 text-left text-xs sm:text-sm text-sky-200 space-y-1">
+                        </div>
+
+                        <button id="overlay-btn" class="btn-festive w-full bg-gradient-to-r from-red-600 to-rose-600 hover:from-red-500 hover:to-rose-500 text-white title-font text-lg sm:text-2xl py-3 px-5 rounded-2xl border-2 border-amber-300">
+                            INIZIA L'AVVENTURA 🎄
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- BARRA INFERIORE FISSA (BOTTOM ACTION BAR TOUCH-FRIENDLY) -->
+    <footer id="controls-bar" class="w-full max-w-5xl shrink-0 flex items-center justify-center z-10 min-h-[58px] sm:min-h-[64px]">
+        <!-- Controlli Fase 1 -->
+        <div id="phase1-controls" class="hidden w-full text-xs sm:text-sm text-amber-200/95 bg-slate-900/90 px-3 py-2.5 rounded-2xl border border-slate-700 text-center shadow">
+            👆 Tocca i componenti sul banco degli elfi (Giocattolo → Carta → Fiocco) per assemblare l'ordine!
+        </div>
+
+        <!-- Controlli Fase 3 -->
+        <div id="phase3-controls" class="hidden w-full flex items-center justify-between sm:justify-center gap-2 sm:gap-4 px-1">
+            <div class="flex gap-2">
+                <button id="btn-fly-up" class="btn-festive bg-sky-600 active:bg-sky-400 text-white font-extrabold px-4 sm:px-6 py-2.5 sm:py-3 rounded-2xl text-base sm:text-lg select-none border border-sky-300">
+                    ⬆️ SU
+                </button>
+                <button id="btn-fly-down" class="btn-festive bg-sky-600 active:bg-sky-400 text-white font-extrabold px-4 sm:px-6 py-2.5 sm:py-3 rounded-2xl text-base sm:text-lg select-none border border-sky-300">
+                    ⬇️ GIÙ
+                </button>
+            </div>
+            <button id="btn-drop-gift" class="btn-festive bg-gradient-to-r from-red-600 to-amber-500 text-white font-extrabold px-4 sm:px-6 py-2.5 sm:py-3 rounded-2xl text-sm sm:text-lg shadow-lg border border-amber-200">
+                🎁 SGANCIA (Spazio)
+            </button>
+        </div>
+    </footer>
+
+<script>
+/**
+ * ============================================================================
+ * MOTORE AUDIO PROCEDURALE NATALIZIO (Web Audio API - Zero file esterni)
+ * ============================================================================
+ */
+class ChristmasAudio {
+    constructor() {
+        this.ctx = null;
+        this.enabled = true;
+        this.bgmInterval = null;
+        this.noteIndex = 0;
+        // Jingle Bells melodica semplificata (frequenze in Hz)
+        this.melody = [
+            { f: 329.63, d: 0.2 }, { f: 329.63, d: 0.2 }, { f: 329.63, d: 0.4 },
+            { f: 329.63, d: 0.2 }, { f: 329.63, d: 0.2 }, { f: 329.63, d: 0.4 },
+            { f: 329.63, d: 0.2 }, { f: 392.00, d: 0.2 }, { f: 261.63, d: 0.3 }, { f: 293.66, d: 0.15 }, { f: 329.63, d: 0.6 },
+            { f: 349.23, d: 0.2 }, { f: 349.23, d: 0.2 }, { f: 349.23, d: 0.3 }, { f: 349.23, d: 0.15 },
+            { f: 349.23, d: 0.2 }, { f: 329.63, d: 0.2 }, { f: 329.63, d: 0.2 }, { f: 329.63, d: 0.15 },
+            { f: 329.63, d: 0.2 }, { f: 293.66, d: 0.2 }, { f: 293.66, d: 0.2 }, { f: 329.63, d: 0.2 }, { f: 293.66, d: 0.4 }, { f: 392.00, d: 0.4 }
+        ];
+    }
+
+    init() {
+        if (!this.ctx) {
+            const AudioCtx = window.AudioContext || window.webkitAudioContext;
+            this.ctx = new AudioCtx();
+        }
+        if (this.ctx.state === 'suspended') {
+            this.ctx.resume();
+        }
+    }
+
+    toggle() {
+        this.enabled = !this.enabled;
+        if (!this.enabled) {
+            this.stopMusic();
+        } else {
+            this.init();
+            this.startMusic();
+        }
+        return this.enabled;
+    }
+
+    playTone(freq, type = 'sine', duration = 0.2, vol = 0.12, slideTo = null) {
+        if (!this.enabled) return;
+        this.init();
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, now);
+        if (slideTo) {
+            osc.frequency.exponentialRampToValueAtTime(slideTo, now + duration);
+        }
+        gain.gain.setValueAtTime(vol, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + duration);
+    }
+
+    playBell() {
+        this.playTone(1046.5, 'sine', 0.35, 0.14);
+        setTimeout(() => this.playTone(1318.5, 'sine', 0.4, 0.1), 60);
+    }
+
+    playWrap() {
+        this.playTone(440, 'triangle', 0.12, 0.15, 660);
+    }
+
+    playSuccess() {
+        [523.25, 659.25, 783.99, 1046.50].forEach((f, i) => {
+            setTimeout(() => this.playTone(f, 'triangle', 0.25, 0.15), i * 80);
+        });
+    }
+
+    playError() {
+        this.playTone(180, 'sawtooth', 0.28, 0.16, 110);
+    }
+
+    playDrop() {
+        this.playTone(580, 'sine', 0.35, 0.14, 180);
+    }
+
+    playHoHoHo() {
+        if (!this.enabled) return;
+        [0, 220, 440].forEach((delay, idx) => {
+            setTimeout(() => {
+                this.playTone(150 - idx * 12, 'sawtooth', 0.18, 0.18, 115);
+            }, delay);
+        });
+    }
+
+    startMusic() {
+        if (!this.enabled || this.bgmInterval) return;
+        this.init();
+        this.bgmInterval = setInterval(() => {
+            if (!this.enabled) return;
+            const note = this.melody[this.noteIndex % this.melody.length];
+            this.playTone(note.f, 'sine', note.d * 0.9, 0.045);
+            this.noteIndex++;
+        }, 280);
+    }
+
+    stopMusic() {
+        if (this.bgmInterval) {
+            clearInterval(this.bgmInterval);
+            this.bgmInterval = null;
+        }
+    }
+}
+
+const audio = new ChristmasAudio();
+
+/**
+ * ============================================================================
+ * CONFIGURAZIONE LIVELLI & DATI DI GIOCO
+ * ============================================================================
+ */
+const TOYS = [
+    { id: 'train', name: 'Trenino', icon: '🚂' },
+    { id: 'bear', name: 'Orsetto', icon: '🧸' },
+    { id: 'robot', name: 'Robottino', icon: '🤖' },
+    { id: 'doll', name: 'Bambola', icon: '🪆' },
+    { id: 'rocket', name: 'Razzo', icon: '🚀' }
+];
+
+const PAPERS = [
+    { id: 'red', name: 'Carta Rossa', color: '#ef4444', stripe: '#fca5a5' },
+    { id: 'green', name: 'Carta Verde', color: '#10b981', stripe: '#6ee7b7' },
+    { id: 'blue', name: 'Carta Blu', color: '#3b82f6', stripe: '#93c5fd' },
+    { id: 'purple', name: 'Carta Viola', color: '#a855f7', stripe: '#d8b4fe' }
+];
+
+const RIBBONS = [
+    { id: 'gold', name: 'Fiocco Oro', color: '#facc15' },
+    { id: 'white', name: 'Fiocco Neve', color: '#ffffff' },
+    { id: 'pink', name: 'Fiocco Rosa', color: '#f472b6' }
+];
+
+// Forme Tetris per la Fase 2 (matrice 2D)
+const GIFT_SHAPES = [
+    { name: 'Cubo', matrix: [[1, 1], [1, 1]] },
+    { name: 'Barra', matrix: [[1, 1, 1]] },
+    { name: 'L-Piccola', matrix: [[1, 0], [1, 1]] },
+    { name: 'Singolo', matrix: [[1, 1]] },
+    { name: 'T-Pacco', matrix: [[1, 1, 1], [0, 1, 0]] },
+    { name: 'Z-Pacco', matrix: [[1, 1, 0], [0, 1, 1]] }
+];
+
+const LEVELS = [
+    {
+        level: 1,
+        title: "Vigilia Tranquilla",
+        p1Orders: 4,
+        p1Time: 55,
+        toyCount: 3,
+        paperCount: 2,
+        ribbonCount: 2,
+        gridCols: 5,
+        gridRows: 4,
+        p3TargetDeliveries: 4,
+        p3Speed: 210,
+        p3ObstacleRate: 0.25
+    },
+    {
+        level: 2,
+        title: "Frenesia al Polo Nord",
+        p1Orders: 5,
+        p1Time: 60,
+        toyCount: 4,
+        paperCount: 3,
+        ribbonCount: 2,
+        gridCols: 6,
+        gridRows: 4,
+        p3TargetDeliveries: 5,
+        p3Speed: 250,
+        p3ObstacleRate: 0.4
+    },
+    {
+        level: 3,
+        title: "Tempesta di Neve",
+        p1Orders: 6,
+        p1Time: 65,
+        toyCount: 5,
+        paperCount: 4,
+        ribbonCount: 3,
+        gridCols: 6,
+        gridRows: 5,
+        p3TargetDeliveries: 6,
+        p3Speed: 290,
+        p3ObstacleRate: 0.55
+    },
+    {
+        level: 4,
+        title: "Gran Finale di Mezzanotte",
+        p1Orders: 7,
+        p1Time: 70,
+        toyCount: 5,
+        paperCount: 4,
+        ribbonCount: 3,
+        gridCols: 7,
+        gridRows: 5,
+        p3TargetDeliveries: 7,
+        p3Speed: 330,
+        p3ObstacleRate: 0.7
+    }
+];
+
+/**
+ * ============================================================================
+ * STATO GLOBALE DEL GIOCO
+ * ============================================================================
+ */
+const canvas = document.getElementById('gameCanvas');
+const ctx = canvas.getContext('2d');
+
+const state = {
+    currentLevel: 1,
+    phase: 0, // 0: Menu/Intro, 1: Laboratorio, 2: Slitta, 3: Consegna
+    score: 0,
+    lives: 3,
+    timer: 60,
+    paused: true,
+    lastTime: 0,
+    particles: [],
+    snowflakes: [],
+    floatingTexts: [],
+
+    // Dati Fase 1 (Laboratorio)
+    p1: {
+        orders: [],
+        completedGifts: [],
+        currentBuild: { toy: null, paper: null, ribbon: null },
+        buttons: [],
+        elfBounce: 0,
+        conveyorOffset: 0
+    },
+
+    // Dati Fase 2 (Caricamento Slitta)
+    p2: {
+        cols: 5,
+        rows: 4,
+        grid: [],
+        pieces: [],
+        draggingPiece: null,
+        dragOffsetX: 0,
+        dragOffsetY: 0,
+        touchLiftY: 0,
+        dragStartTime: 0,
+        dragMoved: false,
+        selectedPieceId: null,
+        balanceOffset: 0, // -1 (sinistra) a +1 (destra)
+        isPortrait: false,
+        balanceRect: { x: 0, y: 0, w: 0, h: 0 },
+        gridRect: { x: 0, y: 0, cellSize: 40, w: 0, h: 0 },
+        dockRect: { x: 0, y: 0, w: 0, h: 0 }
+    },
+
+    // Dati Fase 3 (Consegna)
+    p3: {
+        santa: { x: 110, y: 150, vy: 0, width: 95, height: 48, invuln: 0 },
+        keys: { up: false, down: false },
+        houses: [],
+        obstacles: [],
+        droppedGifts: [],
+        smokeParticles: [],
+        delivered: 0,
+        target: 4,
+        ammo: 6,
+        spawnTimer: 0,
+        bgScroll: 0,
+        reindeerPhase: 0
+    }
+};
+
+/**
+ * ============================================================================
+ * GESTIONE CANVAS RESPONSIVE E PARTICELLE DI SFONDO
+ * ============================================================================
+ */
+function resizeCanvas() {
+    const container = canvas.parentElement;
+    if (!container) return;
+    const rect = container.getBoundingClientRect();
+    const dpr = Math.min(window.devicePixelRatio || 1, 2.5);
+    canvas.width = Math.max(1, Math.floor(rect.width * dpr));
+    canvas.height = Math.max(1, Math.floor(rect.height * dpr));
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    state.width = rect.width;
+    state.height = rect.height;
+
+    if (state.phase === 1) layoutPhase1();
+    if (state.phase === 2) layoutPhase2();
+}
+window.addEventListener('resize', () => {
+    resizeCanvas();
+    // Secondo pass dopo l'assestamento delle barre del browser su tablet/mobile
+    setTimeout(resizeCanvas, 120);
+});
+window.addEventListener('orientationchange', () => {
+    setTimeout(resizeCanvas, 180);
+});
+
+function initSnow() {
+    state.snowflakes = [];
+    for (let i = 0; i < 65; i++) {
+        state.snowflakes.push({
+            x: Math.random() * 1200,
+            y: Math.random() * 800,
+            r: 1.5 + Math.random() * 3,
+            speedY: 25 + Math.random() * 45,
+            drift: Math.random() * Math.PI * 2
+        });
+    }
+}
+
+function addParticles(x, y, color, count = 16) {
+    for (let i = 0; i < count; i++) {
+        const angle = (Math.PI * 2 * i) / count + Math.random() * 0.4;
+        const speed = 60 + Math.random() * 140;
+        state.particles.push({
+            x, y,
+            vx: Math.cos(angle) * speed,
+            vy: Math.sin(angle) * speed - 30,
+            size: 3 + Math.random() * 4,
+            color,
+            life: 0.6 + Math.random() * 0.4,
+            maxLife: 1.0
+        });
+    }
+}
+
+function addFloatingText(x, y, text, color = '#fde047') {
+    state.floatingTexts.push({
+        x, y, text, color, life: 1.1
+    });
+}
+
+/**
+ * ============================================================================
+ * GESTIONE INTERFACCIA E FLUSSO FASI
+ * ============================================================================
+ */
+const overlay = document.getElementById('overlay');
+const overlayBadge = document.getElementById('overlay-badge');
+const overlayTitle = document.getElementById('overlay-title');
+const overlayDesc = document.getElementById('overlay-desc');
+const overlayTips = document.getElementById('overlay-tips');
+const overlayBtn = document.getElementById('overlay-btn');
+const levelSelector = document.getElementById('level-selector');
+
+function updateHUD() {
+    document.getElementById('hud-level').textContent = state.currentLevel;
+    document.getElementById('hud-lives').textContent = state.lives;
+    document.getElementById('hud-score').textContent = state.score;
+
+    const phaseNames = [
+        "Pronti al Polo Nord",
+        "Fase 1: Laboratorio Elfi",
+        "Fase 2: Carico Slitta",
+        "Fase 3: Consegna Regali"
+    ];
+    document.getElementById('hud-phase').textContent = phaseNames[state.phase] || "";
+
+    const timerEl = document.getElementById('hud-timer');
+    const iconEl = document.getElementById('hud-timer-icon');
+    if (state.phase === 1) {
+        iconEl.textContent = '⏱️';
+        timerEl.textContent = Math.ceil(state.timer) + 's';
+    } else if (state.phase === 2) {
+        iconEl.textContent = '📦';
+        const placed = state.p2.pieces.filter(p => p.placed).length;
+        timerEl.textContent = `${placed}/${state.p2.pieces.length}`;
+    } else if (state.phase === 3) {
+        iconEl.textContent = '🏠';
+        timerEl.textContent = `${state.p3.delivered}/${state.p3.target}`;
+    } else {
+        iconEl.textContent = '🎄';
+        timerEl.textContent = '--';
+    }
+
+    // Mostra solo i controlli della fase attiva
+    document.getElementById('phase1-controls').classList.toggle('hidden', state.phase !== 1);
+    document.getElementById('phase2-controls').classList.toggle('hidden', state.phase !== 2);
+    document.getElementById('phase3-controls').classList.toggle('hidden', state.phase !== 3);
+}
+
+function showOverlay({ badge, title, desc, tips = [], btnText, showLevels = false, onAction }) {
+    state.paused = true;
+    overlayBadge.textContent = badge;
+    overlayTitle.textContent = title;
+    overlayDesc.textContent = desc;
+    overlayBtn.textContent = btnText;
+    levelSelector.classList.toggle('hidden', !showLevels);
+
+    if (tips.length > 0) {
+        overlayTips.innerHTML = tips.map(t => `<div class="flex items-start gap-2"><span>✨</span><span>${t}</span></div>`).join('');
+        overlayTips.classList.remove('hidden');
+    } else {
+        overlayTips.classList.add('hidden');
+    }
+
+    overlay.classList.remove('hidden');
+    requestAnimationFrame(() => overlay.classList.remove('opacity-0'));
+
+    overlayBtn.onclick = () => {
+        audio.init();
+        audio.startMusic();
+        audio.playBell();
+        overlay.classList.add('opacity-0');
+        setTimeout(() => {
+            overlay.classList.add('hidden');
+            state.paused = false;
+            if (onAction) onAction();
+        }, 250);
+    };
+}
+
+// Selezione livello iniziale
+document.querySelectorAll('.lvl-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+        state.currentLevel = parseInt(btn.dataset.lvl, 10);
+        document.querySelectorAll('.lvl-btn').forEach(b => {
+            b.classList.remove('bg-emerald-600', 'border-amber-300');
+            b.classList.add('bg-slate-700', 'border-transparent');
+        });
+        btn.classList.remove('bg-slate-700', 'border-transparent');
+        btn.classList.add('bg-emerald-600', 'border-amber-300');
+        audio.playWrap();
+    });
+});
+
+document.getElementById('btn-audio').addEventListener('click', (e) => {
+    const on = audio.toggle();
+    e.currentTarget.textContent = on ? '🔊' : '🔇';
+});
+
+/**
+ * ============================================================================
+ * LOGICA FASE 1: IL LABORATORIO DEGLI ELFI
+ * ============================================================================
+ */
+function startPhase1() {
+    const cfg = LEVELS[state.currentLevel - 1];
+    state.phase = 1;
+    state.timer = cfg.p1Time;
+    state.p1.orders = [];
+    state.p1.completedGifts = [];
+    state.p1.currentBuild = { toy: null, paper: null, ribbon: null };
+
+    const availToys = TOYS.slice(0, cfg.toyCount);
+    const availPapers = PAPERS.slice(0, cfg.paperCount);
+    const availRibbons = RIBBONS.slice(0, cfg.ribbonCount);
+
+    for (let i = 0; i < cfg.p1Orders; i++) {
+        state.p1.orders.push({
+            toy: availToys[Math.floor(Math.random() * availToys.length)],
+            paper: availPapers[Math.floor(Math.random() * availPapers.length)],
+            ribbon: availRibbons[Math.floor(Math.random() * availRibbons.length)],
+            shape: GIFT_SHAPES[Math.floor(Math.random() * GIFT_SHAPES.length)]
+        });
+    }
+
+    layoutPhase1();
+    updateHUD();
+
+    showOverlay({
+        badge: `Livello ${state.currentLevel} • Fase 1 di 3`,
+        title: "Il Laboratorio degli Elfi",
+        desc: `Prepara ${cfg.p1Orders} regali seguendo l'ordine in alto prima che scada il tempo!`,
+        tips: [
+            "1. Scegli il GIOCATTOLO giusto (es. Trenino, Orsetto...).",
+            "2. Scegli il colore della CARTA REGALO.",
+            "3. Completa il pacco cliccando sul FIOCCO corretto!"
+        ],
+        btnText: "AL LAVORO, ELFI! 🔨",
+        onAction: () => {
+            state.paused = false;
+        }
+    });
+}
+
+function layoutPhase1() {
+    const cfg = LEVELS[state.currentLevel - 1];
+    const w = state.width;
+    const h = state.height;
+    state.p1.buttons = [];
+
+    const availToys = TOYS.slice(0, cfg.toyCount);
+    const availPapers = PAPERS.slice(0, cfg.paperCount);
+    const availRibbons = RIBBONS.slice(0, cfg.ribbonCount);
+
+    const benchY = h * 0.53;
+    const availH = Math.max(110, h - benchY - 12);
+    const gapY = Math.max(6, Math.min(10, availH * 0.05));
+    const rowH = Math.max(34, Math.min(60, (availH - gapY * 2) / 3));
+
+    // Riga 1: Giocattoli
+    const toyW = Math.min(115, (w - 28) / availToys.length - 8);
+    const toyStartX = (w - (availToys.length * (toyW + 8) - 8)) / 2;
+    availToys.forEach((t, i) => {
+        state.p1.buttons.push({
+            type: 'toy',
+            item: t,
+            x: toyStartX + i * (toyW + 8),
+            y: benchY,
+            w: toyW,
+            h: rowH
+        });
+    });
+
+    // Riga 2: Carte Regalo
+    const papW = Math.min(130, (w - 28) / availPapers.length - 8);
+    const papStartX = (w - (availPapers.length * (papW + 8) - 8)) / 2;
+    availPapers.forEach((p, i) => {
+        state.p1.buttons.push({
+            type: 'paper',
+            item: p,
+            x: papStartX + i * (papW + 8),
+            y: benchY + rowH + gapY,
+            w: papW,
+            h: rowH
+        });
+    });
+
+    // Riga 3: Fiocchi
+    const ribW = Math.min(145, (w - 28) / availRibbons.length - 8);
+    const ribStartX = (w - (availRibbons.length * (ribW + 8) - 8)) / 2;
+    availRibbons.forEach((r, i) => {
+        state.p1.buttons.push({
+            type: 'ribbon',
+            item: r,
+            x: ribStartX + i * (ribW + 8),
+            y: benchY + (rowH + gapY) * 2,
+            w: ribW,
+            h: rowH
+        });
+    });
+}
+
+function handlePhase1Click(x, y) {
+    if (state.p1.orders.length === 0) return;
+    const currentOrder = state.p1.orders[0];
+
+    for (const btn of state.p1.buttons) {
+        if (x >= btn.x && x <= btn.x + btn.w && y >= btn.y && y <= btn.y + btn.h) {
+            if (btn.type === 'toy') {
+                if (btn.item.id === currentOrder.toy.id) {
+                    state.p1.currentBuild.toy = btn.item;
+                    audio.playWrap();
+                    addParticles(btn.x + btn.w / 2, btn.y + btn.h / 2, '#fde047', 10);
+                } else {
+                    audio.playError();
+                    addFloatingText(btn.x + btn.w / 2, btn.y, "Giocattolo errato!", "#f87171");
+                }
+            } else if (btn.type === 'paper') {
+                if (!state.p1.currentBuild.toy) {
+                    audio.playError();
+                    addFloatingText(btn.x + btn.w / 2, btn.y, "Prima scegli il giocattolo!", "#fbbf24");
+                } else if (btn.item.id === currentOrder.paper.id) {
+                    state.p1.currentBuild.paper = btn.item;
+                    audio.playWrap();
+                    addParticles(btn.x + btn.w / 2, btn.y + btn.h / 2, btn.item.color, 12);
+                } else {
+                    audio.playError();
+                    addFloatingText(btn.x + btn.w / 2, btn.y, "Carta sbagliata!", "#f87171");
+                }
+            } else if (btn.type === 'ribbon') {
+                if (!state.p1.currentBuild.toy || !state.p1.currentBuild.paper) {
+                    audio.playError();
+                    addFloatingText(btn.x + btn.w / 2, btn.y, "Prima giocattolo e carta!", "#fbbf24");
+                } else if (btn.item.id === currentOrder.ribbon.id) {
+                    // REGALO COMPLETATO!
+                    state.p1.currentBuild.ribbon = btn.item;
+                    audio.playBell();
+                    state.score += 150;
+                    state.p1.elfBounce = 1.0;
+
+                    const done = state.p1.orders.shift();
+                    state.p1.completedGifts.push(done);
+                    addParticles(state.width / 2, state.height * 0.36, '#facc15', 25);
+                    addFloatingText(state.width / 2, state.height * 0.30, "+150 Pacco Pronto! 🎁", "#4ade80");
+
+                    state.p1.currentBuild = { toy: null, paper: null, ribbon: null };
+                    updateHUD();
+
+                    if (state.p1.orders.length === 0) {
+                        const bonus = Math.ceil(state.timer) * 10;
+                        state.score += bonus;
+                        audio.playSuccess();
+                        setTimeout(() => startPhase2(), 700);
+                    }
+                } else {
+                    audio.playError();
+                    addFloatingText(btn.x + btn.w / 2, btn.y, "Fiocco sbagliato!", "#f87171");
+                }
+            }
+            break;
+        }
+    }
+}
+
+function updatePhase1(dt) {
+    state.timer -= dt;
+    state.p1.conveyorOffset = (state.p1.conveyorOffset + dt * 45) % 40;
+    if (state.p1.elfBounce > 0) state.p1.elfBounce = Math.max(0, state.p1.elfBounce - dt * 3);
+
+    if (state.timer <= 0) {
+        state.timer = 0;
+        audio.playError();
+        loseLife("Tempo scaduto nel laboratorio degli elfi!");
+    }
+    updateHUD();
+}
+
+function drawPhase1() {
+    const w = state.width;
+    const h = state.height;
+
+    // Sfondo caldo legno laboratorio
+    const bgGrad = ctx.createLinearGradient(0, 0, 0, h);
+    bgGrad.addColorStop(0, '#451a03');
+    bgGrad.addColorStop(0.55, '#78350f');
+    bgGrad.addColorStop(1, '#292524');
+    ctx.fillStyle = bgGrad;
+    ctx.fillRect(0, 0, w, h);
+
+    // Finestra con neve sullo sfondo
+    const winW = Math.min(180, w * 0.32);
+    const winH = Math.min(110, h * 0.22);
+    const winX = w - winW - 24;
+    const winY = 20;
+    ctx.fillStyle = '#0f172a';
+    ctx.beginPath();
+    ctx.roundRect(winX, winY, winW, winH, 12);
+    ctx.fill();
+    ctx.strokeStyle = '#d97706';
+    ctx.lineWidth = 5;
+    ctx.stroke();
+
+    // Luna e neve nella finestra
+    ctx.fillStyle = '#fef08a';
+    ctx.beginPath();
+    ctx.arc(winX + winW * 0.75, winY + winH * 0.32, 14, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#f8fafc';
+    ctx.fillRect(winX + 3, winY + winH - 18, winW - 6, 15);
+
+    // Elfo Capo animato a sinistra
+    const elfX = Math.max(55, w * 0.12);
+    const elfY = h * 0.28 - Math.sin(state.p1.elfBounce * Math.PI) * 18;
+    drawElf(elfX, elfY, 1.0);
+
+    // Scheda Ordine Corrente in alto al centro
+    if (state.p1.orders.length > 0) {
+        const ord = state.p1.orders[0];
+        const cardW = Math.min(340, w * 0.62);
+        const cardH = Math.min(125, h * 0.25);
+        const cardX = (w - cardW) / 2;
+        const cardY = 16;
+
+        ctx.fillStyle = '#fffbeb';
+        ctx.beginPath();
+        ctx.roundRect(cardX, cardY, cardW, cardH, 16);
+        ctx.fill();
+        ctx.strokeStyle = '#dc2626';
+        ctx.lineWidth = 4;
+        ctx.stroke();
+
+        ctx.fillStyle = '#991b1b';
+        ctx.font = '800 13px Nunito';
+        ctx.textAlign = 'center';
+        ctx.fillText(`ORDINE RIMANENTI: ${state.p1.orders.length}`, cardX + cardW / 2, cardY + 20);
+
+        // 3 step dell'ordine
+        const stepW = cardW / 3;
+        const steps = [
+            { label: ord.toy.name, icon: ord.toy.icon, done: !!state.p1.currentBuild.toy, bg: '#fef3c7' },
+            { label: ord.paper.name.replace('Carta ', ''), icon: '🎁', done: !!state.p1.currentBuild.paper, bg: ord.paper.color },
+            { label: ord.ribbon.name.replace('Fiocco ', ''), icon: '🎀', done: !!state.p1.currentBuild.ribbon, bg: ord.ribbon.color }
+        ];
+
+        const iconPx = Math.max(16, Math.min(24, cardH * 0.22));
+        steps.forEach((st, idx) => {
+            const sx = cardX + idx * stepW + 6;
+            const sy = cardY + 26;
+            const sw = stepW - 12;
+            const sh = Math.max(36, cardH - 34);
+
+            ctx.fillStyle = st.bg;
+            ctx.beginPath();
+            ctx.roundRect(sx, sy, sw, sh, 10);
+            ctx.fill();
+            ctx.strokeStyle = st.done ? '#16a34a' : '#cbd5e1';
+            ctx.lineWidth = st.done ? 3.5 : 1.5;
+            ctx.stroke();
+
+            ctx.font = `${iconPx}px sans-serif`;
+            ctx.fillText(st.done ? '✅' : st.icon, sx + sw / 2, sy + sh * 0.54);
+
+            ctx.fillStyle = idx === 1 ? '#ffffff' : '#1e293b';
+            ctx.font = '700 10px Nunito';
+            ctx.fillText(st.label, sx + sw / 2, sy + sh - 6);
+        });
+    }
+
+    // Nastro Trasportatore Centrale
+    const beltY = h * 0.39;
+    const beltH = Math.max(32, Math.min(44, h * 0.08));
+    ctx.fillRect(0, beltY, w, beltH);
+    ctx.fillStyle = '#64748b';
+    for (let x = -40 + state.p1.conveyorOffset; x < w; x += 40) {
+        ctx.fillRect(x, beltY + 6, 18, beltH - 12);
+    }
+
+    // Pacco in costruzione al centro del nastro
+    const build = state.p1.currentBuild;
+    const boxSize = 58;
+    const bx = w / 2 - boxSize / 2;
+    const by = beltY - 22;
+
+    if (build.paper) {
+        ctx.fillStyle = build.paper.color;
+        ctx.beginPath();
+        ctx.roundRect(bx, by, boxSize, boxSize, 8);
+        ctx.fill();
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+    } else {
+        ctx.strokeStyle = 'rgba(255,255,255,0.4)';
+        ctx.setLineDash([5, 5]);
+        ctx.strokeRect(bx, by, boxSize, boxSize);
+        ctx.setLineDash([]);
+    }
+
+    if (build.toy && !build.paper) {
+        ctx.font = '34px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(build.toy.icon, w / 2, by + 40);
+    }
+
+    if (build.ribbon) {
+        ctx.fillStyle = build.ribbon.color;
+        ctx.fillRect(bx + boxSize / 2 - 5, by, 10, boxSize);
+        ctx.fillRect(bx, by + boxSize / 2 - 5, boxSize, 10);
+    }
+
+    // Pacchi già completati che scorrono a destra
+    state.p1.completedGifts.slice(-4).forEach((g, idx) => {
+        const gx = w * 0.66 + idx * 54;
+        if (gx < w - 30) {
+            drawGiftBox(gx, beltY - 14, 42, 42, g.paper.color, g.ribbon.color);
+        }
+    });
+
+    // Pulsanti Banco da Lavoro
+    state.p1.buttons.forEach(btn => {
+        ctx.save();
+        ctx.fillStyle = btn.type === 'paper' ? btn.item.color :
+                        btn.type === 'ribbon' ? '#1e293b' : '#fef3c7';
+        ctx.beginPath();
+        ctx.roundRect(btn.x, btn.y, btn.w, btn.h, 12);
+        ctx.fill();
+
+        ctx.strokeStyle = btn.type === 'ribbon' ? btn.item.color : '#f59e0b';
+        ctx.lineWidth = 3;
+        ctx.stroke();
+
+        ctx.textAlign = 'center';
+        if (btn.type === 'toy') {
+            const emojiSize = Math.max(16, Math.min(24, btn.h * 0.45));
+            ctx.font = `${emojiSize}px sans-serif`;
+            ctx.fillText(btn.item.icon, btn.x + btn.w / 2, btn.y + btn.h * 0.54);
+            ctx.fillStyle = '#451a03';
+            ctx.font = '800 10px Nunito';
+            ctx.fillText(btn.item.name, btn.x + btn.w / 2, btn.y + btn.h - 5);
+        } else if (btn.type === 'paper') {
+            ctx.fillStyle = '#ffffff';
+            ctx.font = '800 12px Nunito';
+            ctx.fillText(btn.item.name.replace('Carta ', ''), btn.x + btn.w / 2, btn.y + btn.h / 2 + 4);
+        } else {
+            ctx.fillStyle = btn.item.color;
+            ctx.font = '800 12px Nunito';
+            ctx.fillText('🎀 ' + btn.item.name.replace('Fiocco ', ''), btn.x + btn.w / 2, btn.y + btn.h / 2 + 4);
+        }
+        ctx.restore();
+    });
+}
+
+function drawElf(x, y, scale = 1) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.scale(scale, scale);
+
+    // Corpo verde
+    ctx.fillStyle = '#16a34a';
+    ctx.beginPath();
+    ctx.roundRect(-22, 10, 44, 45, 12);
+    ctx.fill();
+
+    // Testa
+    ctx.fillStyle = '#fed7aa';
+    ctx.beginPath();
+    ctx.arc(0, -8, 20, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Cappello da elfo
+    ctx.fillStyle = '#dc2626';
+    ctx.beginPath();
+    ctx.moveTo(-21, -16);
+    ctx.lineTo(21, -16);
+    ctx.lineTo(6, -48);
+    ctx.closePath();
+    ctx.fill();
+
+    // Pon-pon
+    ctx.fillStyle = '#facc15';
+    ctx.beginPath();
+    ctx.arc(6, -50, 6, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Occhi e sorriso
+    ctx.fillStyle = '#1e293b';
+    ctx.beginPath();
+    ctx.arc(-7, -10, 2.5, 0, Math.PI * 2);
+    ctx.arc(7, -10, 2.5, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.beginPath();
+    ctx.arc(0, -4, 7, 0.1 * Math.PI, 0.9 * Math.PI);
+    ctx.stroke();
+
+    ctx.restore();
+}
+
+function drawGiftBox(x, y, w, h, paperColor, ribbonColor) {
+    ctx.fillStyle = paperColor;
+    ctx.beginPath();
+    ctx.roundRect(x, y, w, h, 6);
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(0,0,0,0.25)';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+
+    ctx.fillStyle = ribbonColor;
+    ctx.fillRect(x + w / 2 - 4, y, 8, h);
+    ctx.fillRect(x, y + h / 2 - 4, w, 8);
+}
+
+/**
+ * ============================================================================
+ * LOGICA FASE 2: CARICAMENTO DELLA SLITTA (PUZZLE GRIGLIA + BILANCIAMENTO)
+ * ============================================================================
+ */
+function startPhase2() {
+    const cfg = LEVELS[state.currentLevel - 1];
+    state.phase = 2;
+    state.p2.cols = cfg.gridCols;
+    state.p2.rows = cfg.gridRows;
+    state.p2.grid = Array.from({ length: cfg.gridRows }, () => Array(cfg.gridCols).fill(null));
+    state.p2.pieces = [];
+    state.p2.draggingPiece = null;
+    state.p2.selectedPieceId = null;
+    state.p2.balanceOffset = 0;
+
+    // Genera i pacchi dai regali appena impacchettati
+    const gifts = state.p1.completedGifts.length > 0 ? state.p1.completedGifts : [
+        { paper: PAPERS[0], ribbon: RIBBONS[0], toy: TOYS[0], shape: GIFT_SHAPES[0] },
+        { paper: PAPERS[1], ribbon: RIBBONS[1], toy: TOYS[1], shape: GIFT_SHAPES[1] },
+        { paper: PAPERS[2], ribbon: RIBBONS[2], toy: TOYS[2], shape: GIFT_SHAPES[2] }
+    ];
+
+    gifts.forEach((g, idx) => {
+        // Scegliamo forme ben incastrabili in base al livello
+        const shapePool = state.currentLevel === 1 ? GIFT_SHAPES.slice(0, 4) : GIFT_SHAPES;
+        const chosenShape = shapePool[idx % shapePool.length];
+        state.p2.pieces.push({
+            id: idx + 1,
+            matrix: chosenShape.matrix.map(r => [...r]),
+            color: g.paper.color,
+            ribbon: g.ribbon.color,
+            icon: g.toy.icon,
+            placed: false,
+            gridR: -1,
+            gridC: -1,
+            x: 0,
+            y: 0
+        });
+    });
+
+    document.getElementById('btn-confirm-sleigh').disabled = true;
+    updateHUD();
+    resizeCanvas();
+    layoutPhase2();
+
+    showOverlay({
+        badge: `Livello ${state.currentLevel} • Fase 2 di 3`,
+        title: "Caricamento della Slitta",
+        desc: "Trascina tutti i pacchi regalo dentro il vano della slitta senza sovrapporli e mantienila bilanciata!",
+        tips: [
+            "Trascina i pacchi nella griglia della slitta (su touch il pacco si solleva leggermente sopra il dito per mirare meglio).",
+            "Tocca un pacco o usa il pulsante RUOTA (R) in basso per girarlo.",
+            "Distribuisci il peso tra sinistra e destra affinché l'indicatore resti nella zona verde!"
+        ],
+        btnText: "CARICA LA SLITTA 🛷",
+        onAction: () => {
+            state.paused = false;
+            resizeCanvas();
+        }
+    });
+}
+
+function layoutPhase2() {
+    const w = state.width;
+    const bar = document.getElementById('phase2-controls');
+    const barH = (state.phase === 2 && bar) ? bar.offsetHeight + 8 : 0;
+    const h = state.height - barH;
+    const cols = state.p2.cols;
+    const rows = state.p2.rows;
+
+    // Determina se usare layout verticale (tablet portrait / schermi stretti) o affiancato (landscape)
+    const isPortrait = h > w * 0.92 || w < 640;
+    state.p2.isPortrait = isPortrait;
+
+    const topMargin = 26;
+    const balanceH = 22;
+    const balanceAreaH = topMargin + balanceH + 14;
+    const bottomPad = 14;
+
+    if (isPortrait) {
+        // LAYOUT VERTICALE: BalanceBar -> SleighGridArea (sopra) -> DockArea (sotto)
+        const availH = Math.max(180, h - balanceAreaH - bottomPad);
+        const sleighAreaH = availH * 0.50;
+        const dockAreaH = availH * 0.46;
+
+        const maxGridW = Math.min(w - 56, 380);
+        const maxGridH = Math.max(90, sleighAreaH - 36);
+        const cellSize = Math.max(24, Math.floor(Math.min(maxGridW / cols, maxGridH / rows)));
+
+        const gw = cols * cellSize;
+        const gh = rows * cellSize;
+        const gx = Math.floor((w - gw) / 2);
+        const gy = Math.floor(balanceAreaH + (sleighAreaH - gh - 24) / 2);
+
+        state.p2.gridRect = { x: gx, y: gy, cellSize, w: gw, h: gh };
+        state.p2.balanceRect = {
+            x: Math.floor(w / 2 - Math.min(240, w - 40) / 2),
+            y: 22,
+            w: Math.min(240, w - 40),
+            h: 20
+        };
+
+        const dockY = Math.floor(gy + gh + 32);
+        const dockH = Math.max(70, h - dockY - 10);
+        state.p2.dockRect = {
+            x: 14,
+            y: dockY,
+            w: w - 28,
+            h: dockH
+        };
+
+        // Disponi i pacchi non ancora piazzati su 1 o 2 righe dentro dockRect
+        const unplaced = state.p2.pieces.filter(p => !p.placed && state.p2.draggingPiece !== p);
+        const perRow = Math.max(3, Math.ceil(unplaced.length / 2));
+        const slotW = (state.p2.dockRect.w - 16) / perRow;
+        const slotH = (state.p2.dockRect.h - 12) / (unplaced.length > perRow ? 2 : 1);
+
+        unplaced.forEach((p, idx) => {
+            const rIdx = Math.floor(idx / perRow);
+            const cIdx = idx % perRow;
+            const pw = p.matrix[0].length * cellSize;
+            const ph = p.matrix.length * cellSize;
+            p.x = state.p2.dockRect.x + 8 + cIdx * slotW + Math.max(0, (slotW - pw) / 2);
+            p.y = state.p2.dockRect.y + 6 + rIdx * slotH + Math.max(0, (slotH - ph) / 2);
+        });
+    } else {
+        // LAYOUT ORIZZONTALE (Tablet Landscape / Desktop): SleighGridArea a sinistra, DockArea a destra
+        const availH = Math.max(160, h - balanceAreaH - bottomPad - 24);
+        const leftZoneW = w * 0.52;
+        const maxGridW = Math.max(140, leftZoneW - 64);
+        const maxGridH = Math.max(110, availH);
+        const cellSize = Math.max(26, Math.floor(Math.min(maxGridW / cols, maxGridH / rows)));
+
+        const gw = cols * cellSize;
+        const gh = rows * cellSize;
+        const gx = Math.floor((leftZoneW - gw) / 2 + 12);
+        const gy = Math.floor(balanceAreaH + (availH - gh) / 2);
+
+        state.p2.gridRect = { x: gx, y: gy, cellSize, w: gw, h: gh };
+        state.p2.balanceRect = {
+            x: Math.floor(gx + gw / 2 - Math.min(250, gw + 30) / 2),
+            y: 22,
+            w: Math.min(250, gw + 30),
+            h: 20
+        };
+
+        const dockX = Math.floor(gx + gw + 38);
+        const dockW = Math.max(140, w - dockX - 16);
+        state.p2.dockRect = {
+            x: dockX,
+            y: 24,
+            w: dockW,
+            h: h - 38
+        };
+
+        const unplaced = state.p2.pieces.filter(p => !p.placed && state.p2.draggingPiece !== p);
+        const colsDock = dockW > cellSize * 5 ? 2 : 1;
+        const rowsDock = Math.max(1, Math.ceil(unplaced.length / colsDock));
+        const slotW = (dockW - 16) / colsDock;
+        const slotH = (state.p2.dockRect.h - 28) / rowsDock;
+
+        unplaced.forEach((p, idx) => {
+            const rIdx = Math.floor(idx / colsDock);
+            const cIdx = idx % colsDock;
+            const pw = p.matrix[0].length * cellSize;
+            const ph = p.matrix.length * cellSize;
+            p.x = dockX + 8 + cIdx * slotW + Math.max(0, (slotW - pw) / 2);
+            p.y = state.p2.dockRect.y + 22 + rIdx * slotH + Math.max(0, (slotH - ph) / 2);
+        });
+    }
+
+    // Aggiorna posizione pixel dei pacchi già piazzati nella griglia
+    state.p2.pieces.forEach(p => {
+        if (p.placed && state.p2.draggingPiece !== p) {
+            p.x = state.p2.gridRect.x + p.gridC * state.p2.gridRect.cellSize;
+            p.y = state.p2.gridRect.y + p.gridR * state.p2.gridRect.cellSize;
+        }
+    });
+}
+
+function rotateMatrix(matrix) {
+    const rows = matrix.length;
+    const cols = matrix[0].length;
+    const res = Array.from({ length: cols }, () => Array(rows).fill(0));
+    for (let r = 0; r < rows; r++) {
+        for (let c = 0; c < cols; c++) {
+            res[c][rows - 1 - r] = matrix[r][c];
+        }
+    }
+    return res;
+}
+
+function rotateSelectedPiece() {
+    const piece = state.p2.draggingPiece || state.p2.pieces.find(p => p.id === state.p2.selectedPieceId) || state.p2.pieces.find(p => !p.placed);
+    if (!piece) return;
+
+    if (piece.placed) {
+        removePieceFromGrid(piece);
+        piece.matrix = rotateMatrix(piece.matrix);
+        if (!tryPlacePiece(piece, piece.gridR, piece.gridC)) {
+            piece.placed = false;
+            layoutPhase2();
+        }
+    } else {
+        piece.matrix = rotateMatrix(piece.matrix);
+    }
+    audio.playWrap();
+    evaluateSleighBalance();
+}
+
+document.getElementById('btn-rotate-gift').addEventListener('click', rotateSelectedPiece);
+
+document.getElementById('btn-clear-sleigh').addEventListener('click', () => {
+    if (state.phase !== 2) return;
+    state.p2.grid = Array.from({ length: state.p2.rows }, () => Array(state.p2.cols).fill(null));
+    state.p2.pieces.forEach(p => {
+        p.placed = false;
+        p.gridR = -1;
+        p.gridC = -1;
+    });
+    state.p2.draggingPiece = null;
+    audio.playWrap();
+    layoutPhase2();
+    evaluateSleighBalance();
+});
+
+document.getElementById('btn-confirm-sleigh').addEventListener('click', () => {
+    const allPlaced = state.p2.pieces.every(p => p.placed);
+    const balanced = Math.abs(state.p2.balanceOffset) <= 0.45;
+    if (allPlaced && balanced) {
+        state.score += 200;
+        audio.playSuccess();
+        addFloatingText(state.width / 2, state.height / 2, "Slitta Perfetta! +200 🚀", "#4ade80");
+        setTimeout(() => startPhase3(), 600);
+    } else {
+        audio.playError();
+    }
+});
+
+function removePieceFromGrid(piece) {
+    for (let r = 0; r < state.p2.rows; r++) {
+        for (let c = 0; c < state.p2.cols; c++) {
+            if (state.p2.grid[r][c] === piece.id) {
+                state.p2.grid[r][c] = null;
+            }
+        }
+    }
+    piece.placed = false;
+}
+
+function tryPlacePiece(piece, targetR, targetC) {
+    for (let r = 0; r < piece.matrix.length; r++) {
+        for (let c = 0; c < piece.matrix[0].length; c++) {
+            if (piece.matrix[r][c]) {
+                const gr = targetR + r;
+                const gc = targetC + c;
+                if (gr < 0 || gr >= state.p2.rows || gc < 0 || gc >= state.p2.cols || state.p2.grid[gr][gc] !== null) {
+                    return false;
+                }
+            }
+        }
+    }
+    for (let r = 0; r < piece.matrix.length; r++) {
+        for (let c = 0; c < piece.matrix[0].length; c++) {
+            if (piece.matrix[r][c]) {
+                state.p2.grid[targetR + r][targetC + c] = piece.id;
+            }
+        }
+    }
+    piece.placed = true;
+    piece.gridR = targetR;
+    piece.gridC = targetC;
+    piece.x = state.p2.gridRect.x + targetC * state.p2.gridRect.cellSize;
+    piece.y = state.p2.gridRect.y + targetR * state.p2.gridRect.cellSize;
+    return true;
+}
+
+function evaluateSleighBalance() {
+    let totalMass = 0;
+    let weightedCol = 0;
+    const midCol = (state.p2.cols - 1) / 2;
+
+    for (let r = 0; r < state.p2.rows; r++) {
+        for (let c = 0; c < state.p2.cols; c++) {
+            if (state.p2.grid[r][c] !== null) {
+                totalMass++;
+                weightedCol += (c - midCol);
+            }
+        }
+    }
+
+    state.p2.balanceOffset = totalMass > 0 ? weightedCol / (totalMass * Math.max(1, midCol)) : 0;
+    const allPlaced = state.p2.pieces.every(p => p.placed);
+    const balanced = Math.abs(state.p2.balanceOffset) <= 0.45;
+    document.getElementById('btn-confirm-sleigh').disabled = !(allPlaced && balanced);
+    updateHUD();
+}
+
+function handlePhase2Down(x, y, isTouch = false) {
+    const { cellSize } = state.p2.gridRect;
+    // Controlla dal pezzo più in alto con leggera tolleranza touch
+    const hitPad = isTouch ? 8 : 2;
+    for (let i = state.p2.pieces.length - 1; i >= 0; i--) {
+        const p = state.p2.pieces[i];
+        const pw = p.matrix[0].length * cellSize;
+        const ph = p.matrix.length * cellSize;
+        if (x >= p.x - hitPad && x <= p.x + pw + hitPad && y >= p.y - hitPad && y <= p.y + ph + hitPad) {
+            state.p2.selectedPieceId = p.id;
+            state.p2.draggingPiece = p;
+            state.p2.dragStartTime = performance.now();
+            state.p2.dragMoved = false;
+            // Offset verticale su touch così il dito non copre il pacco durante il posizionamento
+            state.p2.touchLiftY = isTouch ? Math.min(48, cellSize * 1.1) : 0;
+            state.p2.dragOffsetX = x - p.x;
+            state.p2.dragOffsetY = y - p.y;
+            if (p.placed) {
+                removePieceFromGrid(p);
+                evaluateSleighBalance();
+            }
+            p.y -= state.p2.touchLiftY;
+            audio.playWrap();
+            break;
+        }
+    }
+}
+
+function handlePhase2Move(x, y) {
+    const p = state.p2.draggingPiece;
+    if (!p) return;
+    const nextX = x - state.p2.dragOffsetX;
+    const nextY = y - state.p2.dragOffsetY - state.p2.touchLiftY;
+    if (Math.hypot(nextX - p.x, nextY - p.y) > 5) {
+        state.p2.dragMoved = true;
+    }
+    p.x = nextX;
+    p.y = nextY;
+}
+
+function handlePhase2Up() {
+    const p = state.p2.draggingPiece;
+    if (!p) return;
+    const wasTap = !state.p2.dragMoved && (performance.now() - state.p2.dragStartTime < 260);
+    state.p2.draggingPiece = null;
+    state.p2.touchLiftY = 0;
+
+    if (wasTap) {
+        p.matrix = rotateMatrix(p.matrix);
+        audio.playWrap();
+        layoutPhase2();
+        evaluateSleighBalance();
+        return;
+    }
+
+    const { x, y, cellSize } = state.p2.gridRect;
+    const col = Math.round((p.x - x) / cellSize);
+    const row = Math.round((p.y - y) / cellSize);
+
+    if (tryPlacePiece(p, row, col)) {
+        audio.playBell();
+        addParticles(p.x + cellSize, p.y + cellSize, '#4ade80', 12);
+    } else {
+        p.placed = false;
+        layoutPhase2();
+    }
+    evaluateSleighBalance();
+}
+
+function drawPhase2() {
+    const w = state.width;
+    const h = state.height;
+
+    // Sfondo officina di carico
+    const grad = ctx.createLinearGradient(0, 0, 0, h);
+    grad.addColorStop(0, '#0f172a');
+    grad.addColorStop(1, '#1e293b');
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, w, h);
+
+    const { x: gx, y: gy, cellSize, w: gw, h: gh } = state.p2.gridRect;
+    const dock = state.p2.dockRect;
+
+    // Area Dock (Banchina pacchi da caricare)
+    ctx.save();
+    ctx.fillStyle = 'rgba(15, 23, 42, 0.65)';
+    ctx.beginPath();
+    ctx.roundRect(dock.x, dock.y, dock.w, dock.h, 14);
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(148, 163, 184, 0.35)';
+    ctx.lineWidth = 2;
+    ctx.setLineDash([6, 4]);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    ctx.fillStyle = '#94a3b8';
+    ctx.font = '800 10px Nunito';
+    ctx.textAlign = 'center';
+    ctx.fillText("PACCHI DA CARICARE (Tocca per ruotare)", dock.x + dock.w / 2, dock.y + 13);
+    ctx.restore();
+
+    // Sagoma Slitta attorno alla griglia
+    ctx.save();
+    ctx.fillStyle = '#b91c1c';
+    ctx.beginPath();
+    ctx.roundRect(gx - 16, gy - 10, gw + 32, gh + 26, 18);
+    ctx.fill();
+    ctx.strokeStyle = '#facc15';
+    ctx.lineWidth = 3.5;
+    ctx.stroke();
+
+    // Pattini dorati della slitta
+    ctx.strokeStyle = '#fde047';
+    ctx.lineWidth = 5;
+    ctx.beginPath();
+    ctx.moveTo(gx - 26, gy + gh + 22);
+    ctx.lineTo(gx + gw + 34, gy + gh + 22);
+    ctx.quadraticCurveTo(gx + gw + 52, gy + gh + 20, gx + gw + 46, gy + gh + 4);
+    ctx.stroke();
+    ctx.restore();
+
+    // Griglia interna vano slitta
+    for (let r = 0; r < state.p2.rows; r++) {
+        for (let c = 0; c < state.p2.cols; c++) {
+            ctx.fillStyle = 'rgba(15, 23, 42, 0.78)';
+            ctx.fillRect(gx + c * cellSize + 2, gy + r * cellSize + 2, cellSize - 4, cellSize - 4);
+            ctx.strokeStyle = 'rgba(250, 204, 21, 0.25)';
+            ctx.lineWidth = 1;
+            ctx.strokeRect(gx + c * cellSize, gy + r * cellSize, cellSize, cellSize);
+        }
+    }
+
+    // Anteprima cella di aggancio durante il trascinamento
+    if (state.p2.draggingPiece) {
+        const dp = state.p2.draggingPiece;
+        const snapCol = Math.round((dp.x - gx) / cellSize);
+        const snapRow = Math.round((dp.y - gy) / cellSize);
+        let canFit = true;
+        for (let r = 0; r < dp.matrix.length; r++) {
+            for (let c = 0; c < dp.matrix[0].length; c++) {
+                if (dp.matrix[r][c]) {
+                    const gr = snapRow + r;
+                    const gc = snapCol + c;
+                    if (gr < 0 || gr >= state.p2.rows || gc < 0 || gc >= state.p2.cols || state.p2.grid[gr][gc] !== null) {
+                        canFit = false;
+                    }
+                }
+            }
+        }
+        for (let r = 0; r < dp.matrix.length; r++) {
+            for (let c = 0; c < dp.matrix[0].length; c++) {
+                if (dp.matrix[r][c]) {
+                    const gr = snapRow + r;
+                    const gc = snapCol + c;
+                    if (gr >= 0 && gr < state.p2.rows && gc >= 0 && gc < state.p2.cols) {
+                        ctx.fillStyle = canFit ? 'rgba(74, 222, 128, 0.32)' : 'rgba(248, 113, 113, 0.32)';
+                        ctx.fillRect(gx + gc * cellSize + 2, gy + gr * cellSize + 2, cellSize - 4, cellSize - 4);
+                    }
+                }
+            }
+        }
+    }
+
+    // Indicatore di Bilanciamento sopra la slitta
+    const { x: meterX, y: meterY, w: meterW, h: meterH } = state.p2.balanceRect;
+
+    ctx.fillStyle = '#0f172a';
+    ctx.beginPath();
+    ctx.roundRect(meterX, meterY, meterW, meterH, 10);
+    ctx.fill();
+    ctx.strokeStyle = '#64748b';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+
+    // Zona verde centrale
+    ctx.fillStyle = 'rgba(34, 197, 94, 0.35)';
+    ctx.fillRect(meterX + meterW * 0.28, meterY + 2, meterW * 0.44, meterH - 4);
+
+    // Cursore peso
+    const clampedBal = Math.max(-1, Math.min(1, state.p2.balanceOffset));
+    const pinX = meterX + meterW / 2 + clampedBal * (meterW * 0.44);
+    ctx.fillStyle = Math.abs(clampedBal) <= 0.45 ? '#4ade80' : '#f87171';
+    ctx.beginPath();
+    ctx.arc(pinX, meterY + meterH / 2, 8, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = '#e2e8f0';
+    ctx.font = '800 10px Nunito';
+    ctx.textAlign = 'center';
+    ctx.fillText(
+        Math.abs(clampedBal) <= 0.45 ? "BILANCIAMENTO OTTIMALE ⚖️" : "SLITTA SBILANCIATA! ⚠️",
+        meterX + meterW / 2,
+        meterY - 5
+    );
+
+    // Disegna tutti i pacchi (prima i piazzati, poi quello trascinato)
+    const sorted = [...state.p2.pieces].sort((a, b) => (a === state.p2.draggingPiece ? 1 : -1));
+    sorted.forEach(p => {
+        const isSelected = p.id === state.p2.selectedPieceId;
+        for (let r = 0; r < p.matrix.length; r++) {
+            for (let c = 0; c < p.matrix[0].length; c++) {
+                if (p.matrix[r][c]) {
+                    const cx = p.x + c * cellSize;
+                    const cy = p.y + r * cellSize;
+                    drawGiftBox(cx + 2, cy + 2, cellSize - 4, cellSize - 4, p.color, p.ribbon);
+                    if (isSelected) {
+                        ctx.strokeStyle = '#ffffff';
+                        ctx.lineWidth = 2.5;
+                        ctx.strokeRect(cx + 2, cy + 2, cellSize - 4, cellSize - 4);
+                    }
+                }
+            }
+        }
+        // Icona giocattolo al centro del primo blocco pieno
+        ctx.font = `${Math.max(12, Math.floor(cellSize * 0.44))}px sans-serif`;
+        ctx.textAlign = 'center';
+        ctx.fillText(p.icon, p.x + cellSize * 0.5, p.y + cellSize * 0.68);
+    });
+}
+
+/**
+ * ============================================================================
+ * LOGICA FASE 3: LA CONSEGNA DI BABBO NATALE (VOLO SOPRA I TETTI)
+ * ============================================================================
+ */
+function startPhase3() {
+    const cfg = LEVELS[state.currentLevel - 1];
+    state.phase = 3;
+    state.p3.santa = {
+        x: Math.min(115, state.width * 0.16),
+        y: state.height * 0.28,
+        vy: 0,
+        width: 92,
+        height: 44,
+        invuln: 0
+    };
+    state.p3.houses = [];
+    state.p3.obstacles = [];
+    state.p3.droppedGifts = [];
+    state.p3.delivered = 0;
+    state.p3.target = cfg.p3TargetDeliveries;
+    state.p3.ammo = cfg.p3TargetDeliveries + 4;
+    state.p3.spawnTimer = 0.5;
+
+    // Genera case iniziali lungo tutto lo schermo
+    let hx = 80;
+    while (hx < state.width + 300) {
+        hx += spawnHouse(hx, false);
+    }
+
+    updateHUD();
+
+    showOverlay({
+        badge: `Livello ${state.currentLevel} • Fase 3 di 3`,
+        title: "La Consegna di Babbo Natale!",
+        desc: `Consegna ${cfg.p3TargetDeliveries} regali dentro i camini illuminati sorvolando la città innevata!`,
+        tips: [
+            "Usa FRECCE SU / GIÙ (o i pulsanti sullo schermo) per regolare l'altitudine della slitta.",
+            "Premi SPAZIO (o il tasto rosso SGANCIA) per far cadere un regalo nei camini dorati.",
+            "Evita le nuvole temporalesche e i camini più alti!"
+        ],
+        btnText: "HO HO HO! PARTIAMO! 🎅",
+        onAction: () => {
+            audio.playHoHoHo();
+            state.paused = false;
+        }
+    });
+}
+
+function spawnHouse(xPos, allowTarget = true) {
+    const cfg = LEVELS[state.currentLevel - 1];
+    const houseW = 115 + Math.random() * 55;
+    const houseH = 95 + Math.random() * 85;
+    const needsGift = allowTarget && Math.random() < 0.65;
+    const giftTemplate = state.p1.completedGifts[Math.floor(Math.random() * Math.max(1, state.p1.completedGifts.length))] || {
+        paper: PAPERS[0], ribbon: RIBBONS[0]
+    };
+
+    state.p3.houses.push({
+        x: xPos,
+        w: houseW,
+        h: houseH,
+        color: ['#7f1d1d', '#1e3a8a', '#3f6212', '#581c87', '#78350f'][Math.floor(Math.random() * 5)],
+        chimneyX: xPos + houseW * (0.25 + Math.random() * 0.45),
+        chimneyW: 34,
+        chimneyH: 30,
+        needsGift,
+        delivered: false,
+        giftColor: giftTemplate.paper.color,
+        ribbonColor: giftTemplate.ribbon.color
+    });
+
+    // Eventuale nuvola temporalesca in cielo
+    if (allowTarget && Math.random() < cfg.p3ObstacleRate) {
+        state.p3.obstacles.push({
+            x: xPos + houseW * 0.5,
+            y: 45 + Math.random() * (state.height * 0.36),
+            r: 26,
+            phase: Math.random() * Math.PI * 2
+        });
+    }
+
+    return houseW + 45 + Math.random() * 45;
+}
+
+function dropGiftFromSleigh() {
+    if (state.phase !== 3 || state.paused) return;
+    if (state.p3.droppedGifts.length >= 3) return; // Max 3 regali in aria contemporaneamente
+
+    const giftTemplate = state.p1.completedGifts[state.p3.delivered % Math.max(1, state.p1.completedGifts.length)] || {
+        paper: PAPERS[0], ribbon: RIBBONS[0]
+    };
+
+    state.p3.droppedGifts.push({
+        x: state.p3.santa.x + 25,
+        y: state.p3.santa.y + 25,
+        vx: 70,
+        vy: 60,
+        size: 26,
+        color: giftTemplate.paper.color,
+        ribbon: giftTemplate.ribbon.color
+    });
+    audio.playDrop();
+}
+
+// Controlli Tastiera & Touch Fase 3
+window.addEventListener('keydown', (e) => {
+    if (e.code === 'ArrowUp' || e.code === 'KeyW') state.p3.keys.up = true;
+    if (e.code === 'ArrowDown' || e.code === 'KeyS') state.p3.keys.down = true;
+    if (e.code === 'Space') {
+        if (state.phase === 3 && !state.paused) {
+            e.preventDefault();
+            dropGiftFromSleigh();
+        }
+    }
+    if (e.code === 'KeyR' && state.phase === 2 && !state.paused) {
+        rotateSelectedPiece();
+    }
+});
+
+window.addEventListener('keyup', (e) => {
+    if (e.code === 'ArrowUp' || e.code === 'KeyW') state.p3.keys.up = false;
+    if (e.code === 'ArrowDown' || e.code === 'KeyS') state.p3.keys.down = false;
+});
+
+const bindHoldButton = (id, keyProp) => {
+    const btn = document.getElementById(id);
+    btn.addEventListener('pointerdown', (e) => { e.preventDefault(); state.p3.keys[keyProp] = true; });
+    btn.addEventListener('pointerup', () => { state.p3.keys[keyProp] = false; });
+    btn.addEventListener('pointerleave', () => { state.p3.keys[keyProp] = false; });
+};
+bindHoldButton('btn-fly-up', 'up');
+bindHoldButton('btn-fly-down', 'down');
+document.getElementById('btn-drop-gift').addEventListener('click', dropGiftFromSleigh);
+
+function updatePhase3(dt) {
+    const cfg = LEVELS[state.currentLevel - 1];
+    const speed = cfg.p3Speed;
+    const santa = state.p3.santa;
+
+    state.p3.reindeerPhase += dt * 10;
+    state.p3.bgScroll = (state.p3.bgScroll + speed * 0.25 * dt) % state.width;
+
+    // Movimento verticale slitta
+    const accel = 620;
+    if (state.p3.keys.up) santa.vy -= accel * dt;
+    if (state.p3.keys.down) santa.vy += accel * dt;
+    santa.vy *= 0.91;
+    santa.y += santa.vy * dt;
+
+    const minY = 26;
+    const maxY = state.height - 95;
+    if (santa.y < minY) { santa.y = minY; santa.vy = 0; }
+    if (santa.y > maxY) { santa.y = maxY; santa.vy = 0; }
+
+    if (santa.invuln > 0) santa.invuln -= dt;
+
+    // Scia stelline dalla slitta
+    if (Math.random() < 0.45) {
+        state.particles.push({
+            x: santa.x - 10,
+            y: santa.y + 28 + (Math.random() - 0.5) * 14,
+            vx: -80 - Math.random() * 40,
+            vy: (Math.random() - 0.5) * 20,
+            size: 2.5 + Math.random() * 2,
+            color: '#fde047',
+            life: 0.5,
+            maxLife: 0.5
+        });
+    }
+
+    // Scorrimento case e generazione nuove case
+    let rightmostX = 0;
+    state.p3.houses.forEach(h => {
+        h.x -= speed * dt;
+        h.chimneyX -= speed * dt;
+        if (h.x + h.w > rightmostX) rightmostX = h.x + h.w;
+
+        // Fumo dal camino
+        if (Math.random() < 0.12) {
+            state.p3.smokeParticles.push({
+                x: h.chimneyX + h.chimneyW / 2,
+                y: state.height - h.h - h.chimneyH,
+                vx: -25 + (Math.random() - 0.5) * 15,
+                vy: -35 - Math.random() * 20,
+                r: 5,
+                life: 1.2
+            });
+        }
+
+        // Collisione slitta con tetto/camino troppo basso
+        const roofTop = state.height - h.h - h.chimneyH;
+        if (santa.invuln <= 0 &&
+            santa.x + santa.width * 0.7 > h.x &&
+            santa.x + 10 < h.x + h.w &&
+            santa.y + santa.height > roofTop + 12) {
+            santa.invuln = 1.5;
+            santa.vy = -260;
+            audio.playError();
+            addParticles(santa.x + 40, santa.y + 30, '#f87171', 18);
+            loseLife("Hai urtato un tetto innevato!");
+        }
+    });
+
+    if (rightmostX < state.width + 120) {
+        spawnHouse(rightmostX + 55 + Math.random() * 50, true);
+    }
+    state.p3.houses = state.p3.houses.filter(h => h.x + h.w > -100);
+
+    // Ostacoli (Nuvole temporalesche)
+    state.p3.obstacles.forEach(ob => {
+        ob.x -= speed * 1.15 * dt;
+        ob.phase += dt * 4;
+        const curY = ob.y + Math.sin(ob.phase) * 14;
+
+        const dx = (santa.x + santa.width * 0.5) - ob.x;
+        const dy = (santa.y + santa.height * 0.5) - curY;
+        if (santa.invuln <= 0 && Math.hypot(dx, dy) < ob.r + 22) {
+            santa.invuln = 1.5;
+            audio.playError();
+            addParticles(ob.x, curY, '#60a5fa', 20);
+            loseLife("Fulmine! Hai colpito una nuvola temporalesca!");
+        }
+    });
+    state.p3.obstacles = state.p3.obstacles.filter(ob => ob.x > -80);
+
+    // Particelle fumo
+    state.p3.smokeParticles.forEach(sp => {
+        sp.x += sp.vx * dt;
+        sp.y += sp.vy * dt;
+        sp.r += dt * 8;
+        sp.life -= dt;
+    });
+    state.p3.smokeParticles = state.p3.smokeParticles.filter(sp => sp.life > 0);
+
+    // Regali sganciati
+    for (let i = state.p3.droppedGifts.length - 1; i >= 0; i--) {
+        const g = state.p3.droppedGifts[i];
+        g.vy += 420 * dt; // Gravità
+        g.x += g.vx * dt;
+        g.y += g.vy * dt;
+
+        let hit = false;
+        for (const h of state.p3.houses) {
+            const chimTop = state.height - h.h - h.chimneyH;
+            if (g.x + g.size > h.chimneyX - 8 &&
+                g.x < h.chimneyX + h.chimneyW + 8 &&
+                g.y + g.size >= chimTop &&
+                g.y <= chimTop + 28) {
+                hit = true;
+                if (h.needsGift && !h.delivered) {
+                    h.delivered = true;
+                    state.p3.delivered++;
+                    state.score += 250;
+                    audio.playBell();
+                    addParticles(h.chimneyX + h.chimneyW / 2, chimTop, '#facc15', 26);
+                    addFloatingText(h.chimneyX, chimTop - 20, "CONSEGNATO! +250 🎄", "#4ade80");
+                    updateHUD();
+
+                    if (state.p3.delivered >= state.p3.target) {
+                        audio.playSuccess();
+                        audio.playHoHoHo();
+                        setTimeout(() => completeLevel(), 750);
+                    }
+                } else {
+                    addParticles(g.x, g.y, '#cbd5e1', 10);
+                }
+                break;
+            }
+        }
+
+        if (hit || g.y > state.height) {
+            state.p3.droppedGifts.splice(i, 1);
+        }
+    }
+}
+
+function drawPhase3() {
+    const w = state.width;
+    const h = state.height;
+
+    // Cielo stellato notturno
+    const sky = ctx.createLinearGradient(0, 0, 0, h);
+    sky.addColorStop(0, '#020617');
+    sky.addColorStop(0.6, '#1e1b4b');
+    sky.addColorStop(1, '#312e81');
+    ctx.fillStyle = sky;
+    ctx.fillRect(0, 0, w, h);
+
+    // Luna piena luminosa
+    ctx.fillStyle = '#fef9c3';
+    ctx.beginPath();
+    ctx.arc(w - 95, 72, 34, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Colline innevate sullo sfondo (parallasse)
+    ctx.fillStyle = '#1e293b';
+    ctx.beginPath();
+    ctx.moveTo(0, h);
+    for (let x = 0; x <= w + 100; x += 100) {
+        const hillY = h - 75 - Math.sin((x + state.p3.bgScroll) * 0.008) * 35;
+        ctx.lineTo(x, hillY);
+    }
+    ctx.lineTo(w, h);
+    ctx.fill();
+
+    // Fumo camini
+    state.p3.smokeParticles.forEach(sp => {
+        ctx.fillStyle = `rgba(226, 232, 240, ${sp.life * 0.45})`;
+        ctx.beginPath();
+        ctx.arc(sp.x, sp.y, sp.r, 0, Math.PI * 2);
+        ctx.fill();
+    });
+
+    // Case e Camini
+    state.p3.houses.forEach(house => {
+        const hy = h - house.h;
+
+        // Facciata casa
+        ctx.fillStyle = house.color;
+        ctx.fillRect(house.x, hy, house.w, house.h);
+
+        // Tetto innevato
+        ctx.fillStyle = '#f8fafc';
+        ctx.beginPath();
+        ctx.roundRect(house.x - 6, hy - 8, house.w + 12, 16, 8);
+        ctx.fill();
+
+        // Finestre illuminate
+        ctx.fillStyle = '#fde047';
+        ctx.fillRect(house.x + 18, hy + 24, 22, 24);
+        ctx.fillRect(house.x + house.w - 40, hy + 24, 22, 24);
+
+        // Camino
+        const cy = hy - house.chimneyH;
+        ctx.fillStyle = house.needsGift && !house.delivered ? '#f59e0b' : '#475569';
+        ctx.fillRect(house.chimneyX, cy, house.chimneyW, house.chimneyH);
+
+        // Bordo superiore camino + indicatore regalo atteso
+        if (house.needsGift && !house.delivered) {
+            ctx.strokeStyle = '#fef08a';
+            ctx.lineWidth = 3;
+            ctx.strokeRect(house.chimneyX - 2, cy - 2, house.chimneyW + 4, house.chimneyH + 2);
+
+            // Freccia / icona target sopra il camino
+            const pulse = Math.sin(Date.now() * 0.008) * 5;
+            ctx.font = '20px sans-serif';
+            ctx.textAlign = 'center';
+            ctx.fillText('🎯', house.chimneyX + house.chimneyW / 2, cy - 12 + pulse);
+        } else if (house.delivered) {
+            ctx.font = '20px sans-serif';
+            ctx.textAlign = 'center';
+            ctx.fillText('✅', house.chimneyX + house.chimneyW / 2, cy - 10);
+        }
+    });
+
+    // Terreno innevato base
+    ctx.fillStyle = '#f1f5f9';
+    ctx.fillRect(0, h - 14, w, 14);
+
+    // Regali in caduta
+    state.p3.droppedGifts.forEach(g => {
+        drawGiftBox(g.x, g.y, g.size, g.size, g.color, g.ribbon);
+    });
+
+    // Ostacoli (Nuvole temporalesche con fulmine)
+    state.p3.obstacles.forEach(ob => {
+        const cy = ob.y + Math.sin(ob.phase) * 14;
+        ctx.fillStyle = '#334155';
+        ctx.beginPath();
+        ctx.arc(ob.x, cy, ob.r, 0, Math.PI * 2);
+        ctx.arc(ob.x - 18, cy + 5, ob.r * 0.75, 0, Math.PI * 2);
+        ctx.arc(ob.x + 18, cy + 5, ob.r * 0.75, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.font = '22px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('⚡', ob.x, cy + 12);
+    });
+
+    // Babbo Natale, Slitta e Renne
+    drawSantaSleigh(state.p3.santa);
+}
+
+function drawSantaSleigh(santa) {
+    if (santa.invuln > 0 && Math.floor(santa.invuln * 14) % 2 === 0) return;
+
+    ctx.save();
+    ctx.translate(santa.x, santa.y);
+
+    // Briglie dorate verso le renne
+    ctx.strokeStyle = '#facc15';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(65, 24);
+    ctx.lineTo(135, 18 + Math.sin(state.p3.reindeerPhase) * 4);
+    ctx.stroke();
+
+    // Due renne al galoppo
+    [115, 152].forEach((rx, idx) => {
+        const bob = Math.sin(state.p3.reindeerPhase + idx) * 5;
+        ctx.font = '28px sans-serif';
+        ctx.fillText('🦌', rx, 28 + bob);
+        if (idx === 1) {
+            // Naso rosso di Rudolph!
+            ctx.fillStyle = '#ef4444';
+            ctx.beginPath();
+            ctx.arc(rx + 25, 14 + bob, 3.5, 0, Math.PI * 2);
+            ctx.fill();
+        }
+    });
+
+    // Slitta rossa
+    ctx.fillStyle = '#dc2626';
+    ctx.beginPath();
+    ctx.roundRect(0, 14, 72, 26, 10);
+    ctx.fill();
+    ctx.strokeStyle = '#facc15';
+    ctx.lineWidth = 2.5;
+    ctx.stroke();
+
+    // Pattino
+    ctx.strokeStyle = '#fde047';
+    ctx.lineWidth = 3.5;
+    ctx.beginPath();
+    ctx.moveTo(-6, 44);
+    ctx.lineTo(76, 44);
+    ctx.quadraticCurveTo(86, 42, 82, 32);
+    ctx.stroke();
+
+    // Babbo Natale
+    ctx.font = '30px sans-serif';
+    ctx.fillText('🎅', 18, 22);
+
+    ctx.restore();
+}
+
+/**
+ * ============================================================================
+ * GESTIONE VITE, FINE LIVELLO E VITTORIA FINALE
+ * ============================================================================
+ */
+function loseLife(reason) {
+    state.lives--;
+    updateHUD();
+
+    if (state.lives <= 0) {
+        showOverlay({
+            badge: "Missione Interrotta",
+            title: "Oh no! Slitta in panne!",
+            desc: `${reason} Ma il Natale non si ferma: riprova subito!`,
+            btnText: "RIPROVA IL LIVELLO 🔄",
+            showLevels: true,
+            onAction: () => {
+                state.lives = 3;
+                state.score = 0;
+                startPhase1();
+            }
+        });
+    } else if (state.phase === 1) {
+        showOverlay({
+            badge: `Vite rimaste: ${state.lives}`,
+            title: "Tempo Scaduto!",
+            desc: `${reason} Riproviamo questa fase con più velocità!`,
+            btnText: "RIPROVA FASE 1 ⏱️",
+            onAction: () => startPhase1()
+        });
+    }
+}
+
+function completeLevel() {
+    if (state.currentLevel < LEVELS.length) {
+        const completedLvl = state.currentLevel;
+        state.currentLevel++;
+        showOverlay({
+            badge: `Livello ${completedLvl} Completato!`,
+            title: "Consegna Perfetta! 🌟",
+            desc: `Ottimo lavoro! Punteggio attuale: ${state.score} punti. Preparati per il Livello ${state.currentLevel}: "${LEVELS[state.currentLevel - 1].title}".`,
+            btnText: `VAI AL LIVELLO ${state.currentLevel} ➡️`,
+            onAction: () => startPhase1()
+        });
+    } else {
+        showOverlay({
+            badge: "Tutti i Livelli Completati!",
+            title: "Buon Natale, Eroe! 🎄🎅",
+            desc: `Hai salvato il Natale consegnando tutti i regali in tempo! Punteggio Finale: ${state.score} punti!`,
+            btnText: "GIOCA DI NUOVO 🎉",
+            showLevels: true,
+            onAction: () => {
+                state.currentLevel = 1;
+                state.lives = 3;
+                state.score = 0;
+                startPhase1();
+            }
+        });
+    }
+}
+
+/**
+ * ============================================================================
+ * EVENTI PUNTATORE UNIFICATI (MOUSE + TOUCH SU CANVAS)
+ * ============================================================================
+ */
+function getCanvasCoords(e) {
+    const rect = canvas.getBoundingClientRect();
+    const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+    const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+    return {
+        x: clientX - rect.left,
+        y: clientY - rect.top
+    };
+}
+
+canvas.addEventListener('pointerdown', (e) => {
+    if (state.paused) return;
+    const { x, y } = getCanvasCoords(e);
+    const isTouch = e.pointerType === 'touch' || e.pointerType === 'pen';
+    if (state.phase === 1) handlePhase1Click(x, y);
+    else if (state.phase === 2) handlePhase2Down(x, y, isTouch);
+    else if (state.phase === 3) {
+        // Touch/Click rapido sul canvas nella fase 3: sgancia regalo
+        dropGiftFromSleigh();
+    }
+});
+
+canvas.addEventListener('pointermove', (e) => {
+    if (state.paused || state.phase !== 2) return;
+    const { x, y } = getCanvasCoords(e);
+    handlePhase2Move(x, y);
+});
+
+window.addEventListener('pointerup', () => {
+    if (state.phase === 2) handlePhase2Up();
+});
+
+/**
+ * ============================================================================
+ * LOOP PRINCIPALE DI AGGIORNAMENTO E RENDERING
+ * ============================================================================
+ */
+function update(dt) {
+    // Aggiorna neve di sfondo sempre
+    state.snowflakes.forEach(s => {
+        s.y += s.speedY * dt;
+        s.drift += dt * 1.5;
+        s.x += Math.sin(s.drift) * 18 * dt;
+        if (s.y > state.height) {
+            s.y = -5;
+            s.x = Math.random() * state.width;
+        }
+    });
+
+    // Aggiorna particelle
+    state.particles.forEach(p => {
+        p.x += p.vx * dt;
+        p.y += p.vy * dt;
+        p.life -= dt;
+    });
+    state.particles = state.particles.filter(p => p.life > 0);
+
+    // Aggiorna testi fluttuanti
+    state.floatingTexts.forEach(ft => {
+        ft.y -= 35 * dt;
+        ft.life -= dt;
+    });
+    state.floatingTexts = state.floatingTexts.filter(ft => ft.life > 0);
+
+    if (state.paused) return;
+
+    if (state.phase === 1) updatePhase1(dt);
+    else if (state.phase === 3) updatePhase3(dt);
+}
+
+function draw() {
+    ctx.clearRect(0, 0, state.width, state.height);
+
+    if (state.phase === 0) {
+        // Sfondo festivo menu principale
+        const g = ctx.createLinearGradient(0, 0, 0, state.height);
+        g.addColorStop(0, '#0f172a');
+        g.addColorStop(1, '#1e3a8a');
+        ctx.fillStyle = g;
+        ctx.fillRect(0, 0, state.width, state.height);
+    } else if (state.phase === 1) {
+        drawPhase1();
+    } else if (state.phase === 2) {
+        drawPhase2();
+    } else if (state.phase === 3) {
+        drawPhase3();
+    }
+
+    // Neve in primo piano
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.75)';
+    state.snowflakes.forEach(s => {
+        ctx.beginPath();
+        ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+        ctx.fill();
+    });
+
+    // Particelle effetto
+    state.particles.forEach(p => {
+        ctx.fillStyle = p.color;
+        ctx.globalAlpha = Math.max(0, p.life / p.maxLife);
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+        ctx.fill();
+    });
+    ctx.globalAlpha = 1;
+
+    // Testi fluttuanti
+    state.floatingTexts.forEach(ft => {
+        ctx.save();
+        ctx.globalAlpha = Math.min(1, ft.life);
+        ctx.font = '800 16px Nunito';
+        ctx.textAlign = 'center';
+        ctx.fillStyle = '#0f172a';
+        ctx.fillText(ft.text, ft.x + 1, ft.y + 1);
+        ctx.fillStyle = ft.color;
+        ctx.fillText(ft.text, ft.x, ft.y);
+        ctx.restore();
+    });
+}
+
+function gameLoop(timestamp) {
+    if (!state.lastTime) state.lastTime = timestamp;
+    const dt = Math.min(0.05, (timestamp - state.lastTime) / 1000);
+    state.lastTime = timestamp;
+
+    update(dt);
+    draw();
+
+    requestAnimationFrame(gameLoop);
+}
+
+// Avvio applicazione al caricamento della finestra
+window.onload = function () {
+    resizeCanvas();
+    initSnow();
+    updateHUD();
+
+    showOverlay({
+        badge: "Edizione Speciale Natale",
+        title: "Missione Natale",
+        desc: "Aiuta gli elfi a preparare i regali, caricali perfettamente sulla slitta e guida Babbo Natale sopra i tetti per consegnarli tutti!",
+        btnText: "INIZIA L'AVVENTURA 🎄",
+        showLevels: true,
+        onAction: () => {
+            state.lives = 3;
+            state.score = 0;
+            startPhase1();
+        }
+    });
+
+    requestAnimationFrame(gameLoop);
+};
+</script>
+</body>
+</html>
