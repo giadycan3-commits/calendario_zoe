@@ -1,0 +1,2575 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>La Notte di Babbo Natale</title>
+    <link href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@700;900&family=Nunito:wght@600;700;800;900&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-night: #081226;
+            --gold: #f5b942;
+            --gold-light: #ffe08a;
+            --red-santa: #d92b3a;
+            --red-dark: #8f1620;
+            --green-pine: #1e6b43;
+            --parchment: #f4e4bc;
+            --parchment-border: #8c5a2b;
+            --ink: #3b2313;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+
+        body {
+            background-color: var(--bg-night);
+            color: #fff;
+            font-family: 'Nunito', sans-serif;
+            overflow: hidden;
+            width: 100vw;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+        }
+
+        #game-wrapper {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            max-width: 1366px;
+            max-height: 820px;
+            background: #0b1936;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.85);
+            overflow: hidden;
+            border-radius: 16px;
+            border: 3px solid rgba(245, 185, 66, 0.35);
+        }
+
+        @media (max-width: 1366px) {
+            #game-wrapper {
+                border-radius: 0;
+                border: none;
+                max-width: 100%;
+                max-height: 100%;
+            }
+        }
+
+        canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+        }
+
+        /* HUD E INTERFACCIA SOVRAPPOSTA */
+        .ui-layer {
+            position: absolute;
+            inset: 0;
+            pointer-events: none;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            padding: 14px;
+        }
+
+        .pointer-auto {
+            pointer-events: auto;
+        }
+
+        /* BARRA SUPERIORE */
+        #top-hud {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+
+        .hud-badge {
+            background: linear-gradient(145deg, rgba(16, 33, 66, 0.92), rgba(9, 20, 42, 0.95));
+            border: 2px solid var(--gold);
+            border-radius: 14px;
+            padding: 8px 16px;
+            box-shadow: 0 6px 18px rgba(0,0,0,0.5);
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            backdrop-filter: blur(6px);
+        }
+
+        .hud-title {
+            font-family: 'Cinzel Decorative', serif;
+            color: var(--gold-light);
+            font-size: 1.05rem;
+            font-weight: 900;
+            letter-spacing: 0.5px;
+        }
+
+        .hud-sub {
+            font-size: 0.85rem;
+            color: #cbd8f0;
+            font-weight: 700;
+        }
+
+        .btn-icon {
+            background: linear-gradient(180deg, #e63946, #b51d29);
+            border: 2px solid var(--gold-light);
+            color: white;
+            font-weight: 800;
+            border-radius: 12px;
+            padding: 8px 14px;
+            cursor: pointer;
+            font-family: inherit;
+            font-size: 0.9rem;
+            box-shadow: 0 4px 0 #701018;
+            transition: transform 0.1s, filter 0.15s;
+        }
+
+        .btn-icon:hover {
+            filter: brightness(1.1);
+        }
+
+        .btn-icon:active {
+            transform: translateY(3px);
+            box-shadow: 0 1px 0 #701018;
+        }
+
+        /* QUADRETTO / PERGAMENA LISTA BAMBINI */
+        #parchment-panel {
+            position: absolute;
+            top: 76px;
+            right: 16px;
+            width: 265px;
+            background: radial-gradient(circle at top left, #fbf0d4, #edd6a1);
+            border: 4px solid #7c4d25;
+            border-radius: 14px;
+            box-shadow: 0 10px 28px rgba(0,0,0,0.65), inset 0 0 18px rgba(139, 90, 43, 0.35);
+            color: var(--ink);
+            padding: 12px 14px;
+            display: none;
+            z-index: 15;
+            transition: transform 0.25s ease;
+        }
+
+        #parchment-panel::before, #parchment-panel::after {
+            content: '';
+            position: absolute;
+            left: -8px;
+            right: -8px;
+            height: 10px;
+            background: linear-gradient(90deg, #5c3616, #a66c38, #5c3616);
+            border-radius: 6px;
+        }
+        #parchment-panel::before { top: -8px; }
+        #parchment-panel::after { bottom: -8px; }
+
+        .parchment-header {
+            font-family: 'Cinzel Decorative', serif;
+            font-size: 0.95rem;
+            font-weight: 900;
+            text-align: center;
+            color: #7d1922;
+            border-bottom: 2px dashed #9e6b3b;
+            padding-bottom: 6px;
+            margin-bottom: 8px;
+        }
+
+        .kid-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 5px 6px;
+            border-radius: 8px;
+            margin-bottom: 5px;
+            background: rgba(255, 255, 255, 0.45);
+            font-size: 0.86rem;
+            font-weight: 800;
+            border: 1px solid rgba(124, 77, 37, 0.2);
+        }
+
+        .kid-row.done {
+            opacity: 0.65;
+            text-decoration: line-through;
+            background: rgba(46, 139, 87, 0.2);
+        }
+
+        .badge-good {
+            background: #1e7e48;
+            color: #fff;
+            padding: 2px 7px;
+            border-radius: 6px;
+            font-size: 0.75rem;
+        }
+
+        .badge-naughty {
+            background: #2b2d30;
+            color: #ffcf70;
+            padding: 2px 7px;
+            border-radius: 6px;
+            font-size: 0.75rem;
+        }
+
+        /* BARRA AZIONI CONTESTUALI IN BASSO */
+        #bottom-controls {
+            display: flex;
+            justify-content: center;
+            align-items: flex-end;
+            gap: 10px;
+            flex-wrap: wrap;
+            margin-bottom: 4px;
+        }
+
+        .action-pill {
+            background: linear-gradient(180deg, #1d396e, #102247);
+            border: 2px solid var(--gold);
+            color: #fff;
+            padding: 10px 18px;
+            border-radius: 999px;
+            font-weight: 800;
+            font-size: 0.92rem;
+            box-shadow: 0 6px 18px rgba(0,0,0,0.55);
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            transition: transform 0.12s, background 0.2s;
+        }
+
+        .action-pill:hover {
+            transform: translateY(-2px);
+            background: linear-gradient(180deg, #284d91, #162e5e);
+        }
+
+        .action-pill.primary {
+            background: linear-gradient(180deg, #279658, #19693c);
+            border-color: #a3ffcb;
+        }
+
+        .action-pill.coal {
+            background: linear-gradient(180deg, #434750, #23262b);
+            border-color: #ffb84d;
+        }
+
+        .action-pill.danger {
+            background: linear-gradient(180deg, #d92b3a, #941722);
+            border-color: #ffe08a;
+        }
+
+        /* CONTROLLI TOUCH MOBILE */
+        #mobile-pad {
+            display: none;
+            position: absolute;
+            bottom: 64px;
+            left: 16px;
+            gap: 6px;
+            z-index: 20;
+        }
+
+        @media (pointer: coarse), (max-width: 850px) {
+            #mobile-pad {
+                display: grid;
+                grid-template-columns: repeat(3, 46px);
+                grid-template-rows: repeat(2, 46px);
+            }
+            #parchment-panel {
+                width: 220px;
+                top: 66px;
+                right: 10px;
+                padding: 8px 10px;
+            }
+        }
+
+        .dpad-btn {
+            background: rgba(16, 33, 66, 0.85);
+            border: 2px solid var(--gold);
+            border-radius: 12px;
+            color: white;
+            font-size: 1.2rem;
+            font-weight: 900;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            touch-action: manipulation;
+        }
+        .dpad-btn:active { background: var(--gold); color: #081226; }
+
+        /* SCHERMATE MODALI (TITOLO, TRANSIZIONE, VITTORIA) */
+        .modal-overlay {
+            position: absolute;
+            inset: 0;
+            background: radial-gradient(circle at center, rgba(13, 30, 64, 0.88), rgba(5, 11, 26, 0.96));
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 50;
+            padding: 20px;
+            backdrop-filter: blur(5px);
+        }
+
+        .modal-card {
+            background: linear-gradient(160deg, #142952, #0b1833);
+            border: 3px solid var(--gold);
+            border-radius: 24px;
+            max-width: 680px;
+            width: 100%;
+            padding: 28px 32px;
+            text-align: center;
+            box-shadow: 0 25px 60px rgba(0,0,0,0.85), inset 0 0 30px rgba(245, 185, 66, 0.15);
+            position: relative;
+        }
+
+        .modal-card h1 {
+            font-family: 'Cinzel Decorative', serif;
+            font-size: clamp(1.7rem, 4vw, 2.6rem);
+            color: var(--gold-light);
+            text-shadow: 0 4px 12px rgba(217, 43, 58, 0.8);
+            margin-bottom: 10px;
+        }
+
+        .modal-card p {
+            color: #dce6f7;
+            font-size: 1rem;
+            line-height: 1.5;
+            margin-bottom: 16px;
+        }
+
+        .steps-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+            gap: 10px;
+            text-align: left;
+            margin: 16px 0 22px;
+        }
+
+        .info-box {
+            background: rgba(255,255,255,0.07);
+            border: 1px solid rgba(245, 185, 66, 0.35);
+            border-radius: 14px;
+            padding: 12px;
+            font-size: 0.86rem;
+        }
+
+        .info-box strong {
+            color: var(--gold-light);
+            display: block;
+            margin-bottom: 4px;
+            font-size: 0.94rem;
+        }
+
+        .btn-start {
+            background: linear-gradient(180deg, #e63946, #b31926);
+            border: 3px solid var(--gold-light);
+            color: #fff;
+            font-family: 'Cinzel Decorative', serif;
+            font-size: 1.25rem;
+            font-weight: 900;
+            padding: 14px 36px;
+            border-radius: 999px;
+            cursor: pointer;
+            box-shadow: 0 8px 0 #6e0e16, 0 12px 25px rgba(0,0,0,0.6);
+            transition: transform 0.12s, filter 0.15s;
+        }
+
+        .btn-start:hover {
+            filter: brightness(1.1);
+            transform: translateY(-2px);
+        }
+
+        .btn-start:active {
+            transform: translateY(4px);
+            box-shadow: 0 3px 0 #6e0e16;
+        }
+
+        /* MESSAGGIO TOAST IN-GAME */
+        #toast-banner {
+            position: absolute;
+            top: 72px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(14, 30, 62, 0.95);
+            border: 2px solid var(--gold-light);
+            color: #fff;
+            padding: 8px 20px;
+            border-radius: 999px;
+            font-weight: 800;
+            font-size: 0.95rem;
+            box-shadow: 0 8px 24px rgba(0,0,0,0.6);
+            z-index: 30;
+            opacity: 0;
+            transition: opacity 0.25s;
+            pointer-events: none;
+            text-align: center;
+            max-width: 90%;
+        }
+    </style>
+</head>
+<body>
+
+<div id="game-wrapper">
+    <canvas id="gameCanvas"></canvas>
+
+    <!-- HUD SUPERIORE -->
+    <div class="ui-layer">
+        <div id="top-hud">
+            <div class="hud-badge">
+                <span id="phase-icon" style="font-size: 1.6rem;">🧝</span>
+                <div>
+                    <div class="hud-title" id="phase-title">Officina degli Elfi</div>
+                    <div class="hud-sub" id="phase-subtitle">Prepara 3 regali per la slitta!</div>
+                </div>
+            </div>
+
+            <div style="display:flex; gap:8px; align-items:center;" class="pointer-auto">
+                <div class="hud-badge" id="stats-badge">
+                    <span id="stats-text" style="font-weight:800; color:#ffe08a;">🎁 Pacchi: 0/3</span>
+                </div>
+                <button class="btn-icon" id="btn-toggle-list" style="display:none;" onclick="toggleParchment()">📜 Lista</button>
+                <button class="btn-icon" id="btn-audio" onclick="toggleAudio()">🔊 Audio</button>
+            </div>
+        </div>
+
+        <!-- QUADRETTO / PERGAMENA DEI BAMBINI -->
+        <div id="parchment-panel" class="pointer-auto">
+            <div class="parchment-header">📜 Lista di Babbo Natale</div>
+            <div style="font-size:0.78rem; text-align:center; margin-bottom:6px; color:#5e3919; font-weight:700;" id="house-title-parchment">Casa Famiglia Rossi</div>
+            <div id="kids-list-container"></div>
+            <div style="margin-top:8px; padding-top:6px; border-top:1px dashed #9e6b3b; font-size:0.75rem; color:#5e3919; text-align:center; font-weight:700;">
+                🎁 Bravo = Giocattolo | 🪨 Monello = Carbone
+            </div>
+        </div>
+
+        <!-- CONTROLLI TOUCH MOBILE -->
+        <div id="mobile-pad" class="pointer-auto">
+            <div></div>
+            <button class="dpad-btn" data-key="ArrowUp">▲</button>
+            <div></div>
+            <button class="dpad-btn" data-key="ArrowLeft">◄</button>
+            <button class="dpad-btn" data-key="ArrowDown">▼</button>
+            <button class="dpad-btn" data-key="ArrowRight">►</button>
+        </div>
+
+        <!-- AZIONI IN BASSO -->
+        <div id="bottom-controls" class="pointer-auto"></div>
+    </div>
+
+    <div id="toast-banner"></div>
+
+    <!-- SCHERMATA INIZIALE -->
+    <div class="modal-overlay" id="start-modal">
+        <div class="modal-card">
+            <div style="font-size: 2.8rem; margin-bottom: 4px;">🎄🎅🛷</div>
+            <h1>La Notte di Babbo Natale</h1>
+            <p>Vivi la magica notte della Vigilia in due grandi avventure: prima lavora come Elfo al Polo Nord, poi guida la slitta e consegna i regali senza farti scoprire!</p>
+            
+            <div class="steps-grid">
+                <div class="info-box">
+                    <strong>1. L'Officina degli Elfi</strong>
+                    Completa i 5 step per ogni regalo: costruisci il giocattolo, mettilo nella scatola, aggiungi il fiocco, sigilla con ceralacca e caricalo sulla slitta!
+                </div>
+                <div class="info-box">
+                    <strong>2. Volo &amp; Consegna Stealth</strong>
+                    Segui la freccia dorata tra le case, consulta la <b>Pergamena</b> (Giocattolo ai Bravi, Carbone ai Monelli), evita cani/gatti e nasconditi sotto letti, tavoli, tende o negli armadi!
+                </div>
+            </div>
+
+            <div style="font-size: 0.85rem; color: #ffe08a; margin-bottom: 18px; font-weight: 700;">
+                Comandi: Mouse/Click nell'Officina • Frecce o WASD per muoverti • SPAZIO / E per interagire e nasconderti • 1 / 2 per Giocattolo o Carbone
+            </div>
+
+            <button class="btn-start" onclick="startGame()">Inizia l'Avventura</button>
+        </div>
+    </div>
+
+    <!-- SCHERMATA VITTORIA / GAME OVER -->
+    <div class="modal-overlay" id="end-modal" style="display:none;">
+        <div class="modal-card">
+            <div id="end-emoji" style="font-size: 3.4rem; margin-bottom: 8px;">🌟🎅🎄</div>
+            <h1 id="end-title">Natale Salvato!</h1>
+            <p id="end-desc">Hai consegnato tutti i regali e il carbone in tempo prima dell'alba!</p>
+            <div id="end-stats" class="info-box" style="margin: 16px auto; max-width: 420px; text-align:center;"></div>
+            <button class="btn-start" onclick="resetAndStart()">Gioca Ancora</button>
+        </div>
+    </div>
+</div>
+
+<script>
+/**
+ * ============================================================================
+ * LA NOTTE DI BABBO NATALE - Motore di Gioco Completo
+ * ============================================================================
+ */
+
+const canvas = document.getElementById('gameCanvas');
+const ctx = canvas.getContext('2d');
+
+// Dimensioni logiche interne per garantire precisione su qualsiasi schermo
+const LOGICAL_W = 1280;
+const LOGICAL_H = 760;
+
+function resizeCanvas() {
+    canvas.width = LOGICAL_W;
+    canvas.height = LOGICAL_H;
+}
+window.addEventListener('resize', resizeCanvas);
+resizeCanvas();
+
+// ============================================================================
+// SISTEMA AUDIO PROCEDURALE (WEB AUDIO API)
+// ============================================================================
+const AudioFX = {
+    ctx: null,
+    enabled: true,
+    init() {
+        if (!this.ctx) {
+            const AudioCtx = window.AudioContext || window.webkitAudioContext;
+            this.ctx = new AudioCtx();
+        }
+        if (this.ctx.state === 'suspended') {
+            this.ctx.resume();
+        }
+    },
+    playTone(freq, type = 'sine', duration = 0.15, vol = 0.15, delay = 0) {
+        if (!this.enabled) return;
+        this.init();
+        const now = this.ctx.currentTime + delay;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, now);
+        gain.gain.setValueAtTime(vol, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + duration);
+    },
+    hammer() {
+        this.playTone(180, 'square', 0.08, 0.2);
+        this.playTone(110, 'triangle', 0.12, 0.25, 0.02);
+    },
+    box() {
+        this.playTone(320, 'triangle', 0.12, 0.18);
+        this.playTone(440, 'sine', 0.15, 0.15, 0.06);
+    },
+    ribbon() {
+        this.playTone(587.33, 'sine', 0.14, 0.16);
+        this.playTone(783.99, 'sine', 0.18, 0.16, 0.07);
+    },
+    seal() {
+        this.playTone(140, 'sawtooth', 0.14, 0.22);
+        this.playTone(280, 'sine', 0.18, 0.15, 0.05);
+    },
+    sleighLoad() {
+        const notes = [523.25, 659.25, 783.99, 1046.50];
+        notes.forEach((n, i) => this.playTone(n, 'triangle', 0.18, 0.16, i * 0.07));
+    },
+    jingle() {
+        const notes = [659.25, 659.25, 659.25, 659.25, 659.25, 659.25, 659.25, 783.99, 523.25, 587.33, 659.25];
+        const times = [0, 0.18, 0.36, 0.6, 0.78, 0.96, 1.2, 1.38, 1.56, 1.74, 1.92];
+        notes.forEach((n, i) => this.playTone(n, 'sine', 0.16, 0.14, times[i]));
+    },
+    bark() {
+        this.playTone(260, 'sawtooth', 0.11, 0.25);
+        this.playTone(190, 'sawtooth', 0.14, 0.25, 0.08);
+        this.playTone(280, 'sawtooth', 0.11, 0.25, 0.24);
+        this.playTone(180, 'sawtooth', 0.14, 0.25, 0.32);
+    },
+    meow() {
+        if (!this.enabled) return;
+        this.init();
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(520, now);
+        osc.frequency.linearRampToValueAtTime(760, now + 0.18);
+        osc.frequency.linearRampToValueAtTime(430, now + 0.45);
+        gain.gain.setValueAtTime(0.22, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.48);
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.5);
+    },
+    alert() {
+        this.playTone(440, 'square', 0.12, 0.2);
+        this.playTone(587, 'square', 0.18, 0.22, 0.12);
+    },
+    hide() {
+        this.playTone(240, 'sine', 0.12, 0.15);
+    },
+    deliverGood() {
+        this.playTone(523.25, 'sine', 0.15, 0.18);
+        this.playTone(659.25, 'sine', 0.15, 0.18, 0.09);
+        this.playTone(783.99, 'sine', 0.25, 0.2, 0.18);
+    },
+    deliverCoal() {
+        this.playTone(220, 'triangle', 0.16, 0.2);
+        this.playTone(185, 'triangle', 0.24, 0.2, 0.1);
+    },
+    caught() {
+        this.playTone(300, 'sawtooth', 0.2, 0.25);
+        this.playTone(220, 'sawtooth', 0.25, 0.25, 0.18);
+        this.playTone(150, 'sawtooth', 0.35, 0.25, 0.36);
+    }
+};
+
+function toggleAudio() {
+    AudioFX.enabled = !AudioFX.enabled;
+    document.getElementById('btn-audio').textContent = AudioFX.enabled ? '🔊 Audio' : '🔇 Muto';
+}
+
+// ============================================================================
+// STATO GLOBALE DEL GIOCO
+// ============================================================================
+const GameState = {
+    mode: 'TITLE', // 'TITLE', 'WORKSHOP', 'SLEIGH', 'HOUSE', 'END'
+    score: 0,
+    spirit: 3, // Vite / Spirito Natalizio
+    snowflakes: [],
+    particles: [],
+    keys: {},
+    lastTime: 0,
+    toastTimer: null
+};
+
+// Inizializza fiocchi di neve di sfondo
+for (let i = 0; i < 110; i++) {
+    GameState.snowflakes.push({
+        x: Math.random() * LOGICAL_W,
+        y: Math.random() * LOGICAL_H,
+        r: 1.5 + Math.random() * 3.2,
+        speedY: 0.6 + Math.random() * 1.6,
+        speedX: -0.4 + Math.random() * 0.8,
+        alpha: 0.4 + Math.random() * 0.6
+    });
+}
+
+function showToast(msg, duration = 2600) {
+    const el = document.getElementById('toast-banner');
+    el.textContent = msg;
+    el.style.opacity = '1';
+    clearTimeout(GameState.toastTimer);
+    GameState.toastTimer = setTimeout(() => {
+        el.style.opacity = '0';
+    }, duration);
+}
+
+function spawnParticles(x, y, color, count = 18) {
+    for (let i = 0; i < count; i++) {
+        const angle = Math.random() * Math.PI * 2;
+        const speed = 1.5 + Math.random() * 4.5;
+        GameState.particles.push({
+            x, y,
+            vx: Math.cos(angle) * speed,
+            vy: Math.sin(angle) * speed - 1.5,
+            r: 2.5 + Math.random() * 4,
+            color,
+            life: 1.0,
+            decay: 0.02 + Math.random() * 0.02
+        });
+    }
+}
+
+function toggleParchment() {
+    const panel = document.getElementById('parchment-panel');
+    panel.style.display = (panel.style.display === 'none' || panel.style.display === '') ? 'block' : 'none';
+}
+
+// ============================================================================
+// INPUT TASTIERA E TOUCH
+// ============================================================================
+window.addEventListener('keydown', (e) => {
+    GameState.keys[e.code] = true;
+    if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(e.code)) {
+        e.preventDefault();
+    }
+
+    if (GameState.mode === 'WORKSHOP') {
+        if (e.code === 'Space' || e.code === 'Enter') {
+            Workshop.triggerStepAction();
+        }
+    } else if (GameState.mode === 'SLEIGH') {
+        if (e.code === 'Space' || e.code === 'KeyE') {
+            SleighMode.tryLand();
+        }
+    } else if (GameState.mode === 'HOUSE') {
+        if (e.code === 'Space' || e.code === 'KeyE') {
+            HouseMode.interact();
+        } else if (e.code === 'Digit1') {
+            HouseMode.deliverItem('TOY');
+        } else if (e.code === 'Digit2') {
+            HouseMode.deliverItem('COAL');
+        } else if (e.code === 'KeyL') {
+            toggleParchment();
+        }
+    }
+});
+
+window.addEventListener('keyup', (e) => {
+    GameState.keys[e.code] = false;
+});
+
+// Controlli touch D-Pad
+document.querySelectorAll('.dpad-btn').forEach(btn => {
+    const key = btn.getAttribute('data-key');
+    btn.addEventListener('touchstart', (e) => { e.preventDefault(); GameState.keys[key] = true; });
+    btn.addEventListener('touchend', (e) => { e.preventDefault(); GameState.keys[key] = false; });
+    btn.addEventListener('mousedown', () => { GameState.keys[key] = true; });
+    btn.addEventListener('mouseup', () => { GameState.keys[key] = false; });
+});
+
+canvas.addEventListener('click', (e) => {
+    const rect = canvas.getBoundingClientRect();
+    const scaleX = LOGICAL_W / rect.width;
+    const scaleY = LOGICAL_H / rect.height;
+    const mx = (e.clientX - rect.left) * scaleX;
+    const my = (e.clientY - rect.top) * scaleY;
+
+    if (GameState.mode === 'WORKSHOP') {
+        Workshop.handleClick(mx, my);
+    } else if (GameState.mode === 'HOUSE') {
+        HouseMode.handleClick(mx, my);
+    }
+});
+
+// ============================================================================
+// FASE 1: L'OFFICINA DEGLI ELFI (5 STEP PER OGNI REGALO)
+// ============================================================================
+const Workshop = {
+    giftsTarget: 3,
+    giftsLoaded: 0,
+    currentStep: 1, // 1: Costruisci, 2: Scatola, 3: Fiocco, 4: Sigilla, 5: Slitta
+    stepProgress: 0, // 0 -> 100
+    toyType: 0, // 0: Trenino, 1: Orsetto, 2: Robot
+    boxColor: '#d92b3a',
+    ribbonColor: '#ffd166',
+    elfAnim: 0,
+    hammerAngle: 0,
+    giftX: 640,
+    giftY: 430,
+
+    toys: [
+        { name: 'Trenino di Legno', icon: '🚂', color: '#e63946' },
+        { name: 'Orsetto di Peluche', icon: '🧸', color: '#c68642' },
+        { name: 'Robot Spaziale', icon: '🤖', color: '#4ea8de' }
+    ],
+
+    boxColors: ['#d92b3a', '#1e7e48', '#2563eb', '#9333ea'],
+    ribbonColors: ['#ffd166', '#ffffff', '#ff6b6b', '#4ecdc4'],
+
+    stepsInfo: [
+        { num: 1, title: 'Step 1: Costruisci il Giocattolo', btn: '🔨 Martella e Assembla (Click / Spazio)', hint: 'Colpisci con il martelletto per assemblare i pezzi del giocattolo!' },
+        { num: 2, title: 'Step 2: Mettilo nella Scatola Colorata', btn: '📦 Inserisci nella Scatola', hint: 'Scegli una scatola colorata o clicca per inserire il giocattolo!' },
+        { num: 3, title: 'Step 3: Mettici un Fiocco', btn: '🎀 Annoda il Fiocco Festivo', hint: 'Avvolgi il nastro brillante e fai un bel fiocco!' },
+        { num: 4, title: 'Step 4: Sigillalo con Ceralacca', btn: '💮 Applica Sigillo del Polo Nord', hint: 'Imprimi il timbro ufficiale di Babbo Natale sul pacco!' },
+        { num: 5, title: 'Step 5: Mettilo nella Slitta', btn: '🛷 Carica nella Slitta di Babbo Natale', hint: 'Lancia il regalo pronto dentro il sacco sulla slitta fuori dalla finestra!' }
+    ],
+
+    init() {
+        this.giftsLoaded = 0;
+        this.resetGift();
+        this.updateUI();
+        showToast("Benvenuto nell'Officina! Completa i 5 step per preparare i regali.");
+    },
+
+    resetGift() {
+        this.currentStep = 1;
+        this.stepProgress = 0;
+        this.toyType = this.giftsLoaded % this.toys.length;
+        this.boxColor = this.boxColors[this.giftsLoaded % this.boxColors.length];
+        this.ribbonColor = this.ribbonColors[this.giftsLoaded % this.ribbonColors.length];
+        this.giftX = 640;
+        this.giftY = 445;
+    },
+
+    updateUI() {
+        document.getElementById('phase-icon').textContent = '🧝';
+        document.getElementById('phase-title').textContent = 'Fase 1: Officina degli Elfi';
+        const info = this.stepsInfo[this.currentStep - 1];
+        document.getElementById('phase-subtitle').textContent = info.title;
+        document.getElementById('stats-text').textContent = `🎁 Caricati: ${this.giftsLoaded}/${this.giftsTarget}`;
+        document.getElementById('parchment-panel').style.display = 'none';
+        document.getElementById('btn-toggle-list').style.display = 'none';
+
+        const bottom = document.getElementById('bottom-controls');
+        let extraBtns = '';
+        if (this.currentStep === 2) {
+            extraBtns = this.boxColors.map(c =>
+                `<button class="action-pill" style="background:${c}; padding:10px 14px;" onclick="Workshop.pickBoxColor('${c}')">🎨 Scatola</button>`
+            ).join('');
+        } else if (this.currentStep === 3) {
+            extraBtns = this.ribbonColors.map(c =>
+                `<button class="action-pill" style="border-color:${c}; padding:10px 14px;" onclick="Workshop.pickRibbonColor('${c}')">🎗️ Nastro</button>`
+            ).join('');
+        }
+
+        bottom.innerHTML = `
+            ${extraBtns}
+            <button class="action-pill primary" onclick="Workshop.triggerStepAction()">
+                ${info.btn}
+            </button>
+        `;
+    },
+
+    pickBoxColor(color) {
+        this.boxColor = color;
+        AudioFX.box();
+        this.triggerStepAction();
+    },
+
+    pickRibbonColor(color) {
+        this.ribbonColor = color;
+        AudioFX.ribbon();
+        this.triggerStepAction();
+    },
+
+    handleClick(mx, my) {
+        // Clic sul banco da lavoro o sulla slitta
+        if (mx > 360 && mx < 920 && my > 260 && my < 620) {
+            this.triggerStepAction();
+        } else if (this.currentStep === 5 && mx > 930) {
+            this.triggerStepAction();
+        }
+    },
+
+    triggerStepAction() {
+        this.elfAnim = 1.0;
+
+        if (this.currentStep === 1) {
+            // Step 1: Costruisci il giocattolo (richiede 3 martellate)
+            this.stepProgress += 35;
+            this.hammerAngle = -0.9;
+            AudioFX.hammer();
+            spawnParticles(this.giftX, this.giftY - 30, '#ffd166', 14);
+            if (this.stepProgress >= 100) {
+                this.currentStep = 2;
+                this.stepProgress = 0;
+                showToast("Giocattolo costruito! Ora mettilo nella scatola colorata.");
+            }
+        } else if (this.currentStep === 2) {
+            // Step 2: Mettilo in una scatola colorata
+            this.stepProgress += 50;
+            AudioFX.box();
+            spawnParticles(this.giftX, this.giftY - 20, this.boxColor, 16);
+            if (this.stepProgress >= 100) {
+                this.currentStep = 3;
+                this.stepProgress = 0;
+                showToast("Perfetto! Ora mettici un bel fiocco.");
+            }
+        } else if (this.currentStep === 3) {
+            // Step 3: Mettici un fiocco
+            this.stepProgress += 50;
+            AudioFX.ribbon();
+            spawnParticles(this.giftX, this.giftY - 40, this.ribbonColor, 18);
+            if (this.stepProgress >= 100) {
+                this.currentStep = 4;
+                this.stepProgress = 0;
+                showToast("Fiocco annodato! Sigillalo con la ceralacca del Polo Nord.");
+            }
+        } else if (this.currentStep === 4) {
+            // Step 4: Sigillalo
+            this.stepProgress += 100;
+            AudioFX.seal();
+            spawnParticles(this.giftX, this.giftY - 20, '#ff4d6d', 22);
+            this.currentStep = 5;
+            this.stepProgress = 0;
+            showToast("Regalo sigillato! Ora caricalo nella slitta di Babbo Natale!");
+        } else if (this.currentStep === 5) {
+            // Step 5: Mettilo nella slitta di Babbo Natale
+            AudioFX.sleighLoad();
+            spawnParticles(1090, 390, '#ffe08a', 30);
+            this.giftsLoaded++;
+            GameState.score += 150;
+
+            if (this.giftsLoaded >= this.giftsTarget) {
+                this.updateUI();
+                showToast("Tutti i regali sono sulla slitta! Babbo Natale parte!");
+                setTimeout(() => {
+                    startSleighPhase();
+                }, 1100);
+                return;
+            } else {
+                showToast(`Pacco #${this.giftsLoaded} caricato sulla slitta! Avanti col prossimo!`);
+                this.resetGift();
+            }
+        }
+        this.updateUI();
+    },
+
+    update(dt) {
+        if (this.elfAnim > 0) this.elfAnim = Math.max(0, this.elfAnim - dt * 3.5);
+        if (this.hammerAngle < 0) this.hammerAngle = Math.min(0, this.hammerAngle + dt * 5);
+    },
+
+    draw() {
+        // Sfondo parete calda in legno dell'officina
+        const wallGrad = ctx.createLinearGradient(0, 0, 0, LOGICAL_H);
+        wallGrad.addColorStop(0, '#3d2214');
+        wallGrad.addColorStop(0.65, '#59321d');
+        wallGrad.addColorStop(1, '#29150b');
+        ctx.fillStyle = wallGrad;
+        ctx.fillRect(0, 0, LOGICAL_W, LOGICAL_H);
+
+        // Assi di legno orizzontali
+        ctx.strokeStyle = 'rgba(20, 8, 2, 0.35)';
+        ctx.lineWidth = 3;
+        for (let y = 70; y < 560; y += 70) {
+            ctx.beginPath();
+            ctx.moveTo(0, y);
+            ctx.lineTo(LOGICAL_W, y);
+            ctx.stroke();
+        }
+
+        // Grande finestra panoramica a destra che mostra la notte stellata e la slitta fuori!
+        ctx.save();
+        ctx.fillStyle = '#091836';
+        ctx.beginPath();
+        ctx.roundRect(920, 120, 320, 360, 20);
+        ctx.fill();
+        ctx.clip();
+
+        // Stelle e luna fuori dalla finestra
+        ctx.fillStyle = '#fff5cc';
+        ctx.beginPath();
+        ctx.arc(1160, 185, 28, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Neve fuori dalla finestra
+        ctx.fillStyle = '#e8f1ff';
+        ctx.fillRect(920, 405, 320, 80);
+
+        // Slitta di Babbo Natale parcheggiata fuori pronta a ricevere i pacchi!
+        this.drawParkedSleigh(1080, 415);
+        ctx.restore();
+
+        // Cornice della finestra
+        ctx.strokeStyle = '#8c5327';
+        ctx.lineWidth = 10;
+        ctx.beginPath();
+        ctx.roundRect(920, 120, 320, 360, 20);
+        ctx.stroke();
+
+        // Finestra a sinistra con ghirlanda natalizia
+        ctx.fillStyle = '#0c1f45';
+        ctx.beginPath();
+        ctx.roundRect(50, 130, 220, 260, 18);
+        ctx.fill();
+        ctx.strokeStyle = '#8c5327';
+        ctx.lineWidth = 9;
+        ctx.stroke();
+
+        // Ghirlanda sopra finestra sinistra
+        ctx.strokeStyle = '#1e7e48';
+        ctx.lineWidth = 14;
+        ctx.beginPath();
+        ctx.arc(160, 195, 42, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.fillStyle = '#d92b3a';
+        ctx.beginPath();
+        ctx.arc(160, 153, 9, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Barra dei 5 STEP in alto al centro
+        this.drawStepsBar();
+
+        // Elfo al banco da lavoro
+        this.drawElf(430, 455);
+
+        // Banco da lavoro in legno massiccio
+        ctx.fillStyle = '#733f1d';
+        ctx.beginPath();
+        ctx.roundRect(300, 495, 620, 42, 12);
+        ctx.fill();
+        ctx.fillStyle = '#4d2811';
+        ctx.fillRect(340, 537, 45, 220);
+        ctx.fillRect(835, 537, 45, 220);
+
+        // Oggetto sul banco in base allo Step corrente
+        this.drawCurrentGiftStage();
+
+        // Suggerimento testuale sopra il banco
+        const info = this.stepsInfo[this.currentStep - 1];
+        ctx.fillStyle = 'rgba(10, 22, 48, 0.82)';
+        ctx.beginPath();
+        ctx.roundRect(350, 225, 520, 44, 22);
+        ctx.fill();
+        ctx.strokeStyle = '#f5b942';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+
+        ctx.fillStyle = '#ffe08a';
+        ctx.font = 'bold 17px Nunito';
+        ctx.textAlign = 'center';
+        ctx.fillText(info.hint, 610, 253);
+    },
+
+    drawStepsBar() {
+        const labels = ['1. Costruisci', '2. Scatola', '3. Fiocco', '4. Sigilla', '5. Slitta'];
+        const startX = 270;
+        const gap = 152;
+        const y = 135;
+
+        for (let i = 0; i < 5; i++) {
+            const stepNum = i + 1;
+            const x = startX + i * gap;
+            const isDone = stepNum < this.currentStep;
+            const isCurrent = stepNum === this.currentStep;
+
+            if (i < 4) {
+                ctx.strokeStyle = isDone ? '#4ade80' : 'rgba(255,255,255,0.25)';
+                ctx.lineWidth = 5;
+                ctx.beginPath();
+                ctx.moveTo(x + 24, y);
+                ctx.lineTo(x + gap - 24, y);
+                ctx.stroke();
+            }
+
+            ctx.fillStyle = isDone ? '#22c55e' : (isCurrent ? '#f5b942' : '#1e325c');
+            ctx.beginPath();
+            ctx.arc(x, y, isCurrent ? 25 : 21, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.lineWidth = 3;
+            ctx.strokeStyle = '#fff';
+            ctx.stroke();
+
+            ctx.fillStyle = isCurrent ? '#081226' : '#fff';
+            ctx.font = '900 16px Nunito';
+            ctx.textAlign = 'center';
+            ctx.fillText(isDone ? '✓' : stepNum, x, y + 6);
+
+            ctx.fillStyle = isCurrent ? '#ffe08a' : '#cbd5e1';
+            ctx.font = isCurrent ? '800 14px Nunito' : '700 13px Nunito';
+            ctx.fillText(labels[i], x, y + 42);
+        }
+    },
+
+    drawElf(x, y) {
+        const bounce = Math.sin(this.elfAnim * Math.PI) * 14;
+        ctx.save();
+        ctx.translate(x, y - bounce);
+
+        // Corpo verde elfo
+        ctx.fillStyle = '#1e7e48';
+        ctx.beginPath();
+        ctx.roundRect(-34, -55, 68, 80, 18);
+        ctx.fill();
+
+        // Cintura dorata
+        ctx.fillStyle = '#1f2421';
+        ctx.fillRect(-34, -15, 68, 12);
+        ctx.fillStyle = '#ffd166';
+        ctx.fillRect(-10, -17, 20, 16);
+
+        // Testa
+        ctx.fillStyle = '#ffcdb2';
+        ctx.beginPath();
+        ctx.arc(0, -82, 28, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Orecchie a punta
+        ctx.beginPath();
+        ctx.moveTo(-26, -85); ctx.lineTo(-42, -92); ctx.lineTo(-26, -74);
+        ctx.moveTo(26, -85); ctx.lineTo(42, -92); ctx.lineTo(26, -74);
+        ctx.fill();
+
+        // Occhi e sorriso
+        ctx.fillStyle = '#1d1e2c';
+        ctx.beginPath();
+        ctx.arc(-9, -85, 3.5, 0, Math.PI * 2);
+        ctx.arc(9, -85, 3.5, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.strokeStyle = '#9e2a2b';
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.arc(0, -77, 8, 0.15 * Math.PI, 0.85 * Math.PI);
+        ctx.stroke();
+
+        // Cappello da elfo
+        ctx.fillStyle = '#d92b3a';
+        ctx.beginPath();
+        ctx.moveTo(-29, -98);
+        ctx.lineTo(29, -98);
+        ctx.lineTo(8, -148);
+        ctx.closePath();
+        ctx.fill();
+
+        // Pon-pon bianco
+        ctx.fillStyle = '#fff';
+        ctx.beginPath();
+        ctx.arc(8, -150, 8, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Martelletto in mano nello Step 1
+        if (this.currentStep === 1) {
+            ctx.save();
+            ctx.translate(45, -45);
+            ctx.rotate(this.hammerAngle);
+            ctx.fillStyle = '#a47148';
+            ctx.fillRect(-4, -45, 8, 50);
+            ctx.fillStyle = '#f5b942';
+            ctx.beginPath();
+            ctx.roundRect(-18, -55, 36, 18, 5);
+            ctx.fill();
+            ctx.restore();
+        }
+
+        ctx.restore();
+    },
+
+    drawCurrentGiftStage() {
+        const x = this.giftX;
+        const y = this.giftY;
+        const toy = this.toys[this.toyType];
+
+        ctx.save();
+        ctx.translate(x, y);
+
+        if (this.currentStep === 1) {
+            // Giocattolo in costruzione
+            const scale = 0.75 + (this.stepProgress / 100) * 0.25;
+            ctx.scale(scale, scale);
+
+            ctx.fillStyle = 'rgba(255, 224, 138, 0.18)';
+            ctx.beginPath();
+            ctx.arc(0, -10, 75, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.font = '88px serif';
+            ctx.textAlign = 'center';
+            ctx.fillText(toy.icon, 0, 22);
+
+            // Barra progresso assemblaggio
+            ctx.fillStyle = '#1e293b';
+            ctx.beginPath();
+            ctx.roundRect(-70, 32, 140, 14, 7);
+            ctx.fill();
+            ctx.fillStyle = '#4ade80';
+            ctx.beginPath();
+            ctx.roundRect(-68, 34, 136 * Math.min(1, this.stepProgress / 100), 10, 5);
+            ctx.fill();
+        } else {
+            // Scatola colorata (Step 2, 3, 4, 5)
+            // Giocattolo che entra nella scatola allo step 2
+            if (this.currentStep === 2 && this.stepProgress < 100) {
+                ctx.font = '64px serif';
+                ctx.textAlign = 'center';
+                ctx.fillText(toy.icon, 0, -45);
+            }
+
+            // Corpo scatola
+            ctx.fillStyle = this.boxColor;
+            ctx.beginPath();
+            ctx.roundRect(-65, -45, 130, 95, 10);
+            ctx.fill();
+            ctx.strokeStyle = 'rgba(0,0,0,0.25)';
+            ctx.lineWidth = 3;
+            ctx.stroke();
+
+            // Coperchio scatola (chiuso dallo step 3 in poi)
+            if (this.currentStep >= 3) {
+                ctx.fillStyle = this.boxColor;
+                ctx.beginPath();
+                ctx.roundRect(-72, -62, 144, 24, 8);
+                ctx.fill();
+                ctx.stroke();
+            }
+
+            // Step 3+: Nastro e Fiocco
+            if (this.currentStep >= 3) {
+                ctx.fillStyle = this.ribbonColor;
+                ctx.fillRect(-14, -62, 28, 112);
+                ctx.fillRect(-65, -8, 130, 22);
+
+                // Fiocco in cima
+                ctx.beginPath();
+                ctx.ellipse(-22, -72, 22, 12, -0.35, 0, Math.PI * 2);
+                ctx.ellipse(22, -72, 22, 12, 0.35, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.beginPath();
+                ctx.arc(0, -68, 11, 0, Math.PI * 2);
+                ctx.fill();
+            }
+
+            // Step 4+: Sigillo di ceralacca dorato/rosso
+            if (this.currentStep >= 4) {
+                ctx.fillStyle = '#b91c1c';
+                ctx.beginPath();
+                ctx.arc(0, 3, 21, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.strokeStyle = '#fde047';
+                ctx.lineWidth = 3;
+                ctx.stroke();
+
+                ctx.fillStyle = '#fde047';
+                ctx.font = 'bold 16px serif';
+                ctx.textAlign = 'center';
+                ctx.fillText('★', 0, 9);
+            }
+
+            // Step 5: Freccia animata verso la slitta
+            if (this.currentStep === 5) {
+                const pulse = Math.sin(Date.now() / 160) * 12;
+                ctx.fillStyle = '#ffe08a';
+                ctx.font = '900 22px Nunito';
+                ctx.textAlign = 'center';
+                ctx.fillText('PRONTO! ➜ SLITTA 🛷', 135 + pulse, -10);
+            }
+        }
+
+        ctx.restore();
+    },
+
+    drawParkedSleigh(x, y) {
+        ctx.save();
+        ctx.translate(x, y);
+        // Pattini
+        ctx.strokeStyle = '#f5b942';
+        ctx.lineWidth = 5;
+        ctx.beginPath();
+        ctx.moveTo(-70, 25);
+        ctx.lineTo(75, 25);
+        ctx.quadraticCurveTo(95, 25, 95, 5);
+        ctx.stroke();
+
+        // Scafo rosso slitta
+        ctx.fillStyle = '#d92b3a';
+        ctx.beginPath();
+        ctx.moveTo(-65, -25);
+        ctx.lineTo(45, -25);
+        ctx.quadraticCurveTo(75, -25, 70, 15);
+        ctx.lineTo(-65, 15);
+        ctx.closePath();
+        ctx.fill();
+
+        // Pacchi già caricati visibili nella slitta
+        for (let i = 0; i < this.giftsLoaded; i++) {
+            ctx.fillStyle = this.boxColors[i % this.boxColors.length];
+            ctx.fillRect(-45 + i * 26, -45 - (i % 2) * 8, 24, 24);
+            ctx.strokeStyle = '#ffd166';
+            ctx.lineWidth = 2;
+            ctx.strokeRect(-45 + i * 26, -45 - (i % 2) * 8, 24, 24);
+        }
+        ctx.restore();
+    }
+};
+
+// ============================================================================
+// DEFINIZIONE DELLE CASE (ALMENO 5 PERSONE + ANIMALI + PIÙ PIANI)
+// ============================================================================
+const HOUSES_DATA = [
+    {
+        id: 0,
+        familyName: 'Casa Famiglia Rossi',
+        mapX: 340,
+        mapY: 220,
+        roofColor: '#b91c1c',
+        delivered: false,
+        floors: 2,
+        // Ogni casa ha sempre >= 5 persone (bambini, genitori, nonni, zii) + animali
+        kids: [
+            { name: 'Alex', status: 'BRAVO', delivered: false, floor: 1, x: 340, label: 'Letto di Alex' },
+            { name: 'Mia', status: 'MONELLA', delivered: false, floor: 1, x: 760, label: 'Letto di Mia' }
+        ],
+        residents: [
+            { name: 'Papà Marco', role: 'Genitore', floor: 0, x: 460, minX: 360, maxX: 820, speed: 65, dir: 1, state: 'SLEEP', timer: 0, alert: 0, color: '#2563eb' },
+            { name: 'Mamma Elena', role: 'Genitore', floor: 1, x: 540, minX: 310, maxX: 850, speed: 70, dir: -1, state: 'SLEEP', timer: 0, alert: 0, color: '#db2777' },
+            { name: 'Nonna Rosa', role: 'Nonna', floor: 0, x: 860, minX: 650, maxX: 980, speed: 45, dir: -1, state: 'SLEEP', timer: 0, alert: 0, color: '#9333ea' },
+            { name: 'Alex (Bimbo)', role: 'Bambino', floor: 1, x: 340, minX: 290, maxX: 520, speed: 55, dir: 1, state: 'SLEEP', timer: 0, alert: 0, color: '#16a34a' },
+            { name: 'Mia (Bimba)', role: 'Bambina', floor: 1, x: 760, minX: 620, maxX: 890, speed: 55, dir: -1, state: 'SLEEP', timer: 0, alert: 0, color: '#ea580c' }
+        ],
+        pets: [
+            { type: 'DOG', name: 'Fido', floor: 0, x: 560, awakeTimer: 0, soundWave: 0 }
+        ],
+        hidingSpots: [
+            { type: 'TABLE', label: 'Sotto il Tavolo', floor: 0, x: 520 },
+            { type: 'CURTAIN', label: 'Dietro la Tenda', floor: 0, x: 920 },
+            { type: 'WARDROBE', label: "Nell'Armadio", floor: 1, x: 480 },
+            { type: 'BED', label: 'Sotto il Letto', floor: 1, x: 830 }
+        ]
+    },
+    {
+        id: 1,
+        familyName: 'Villa Bianchi & Nonni',
+        mapX: 940,
+        mapY: 250,
+        roofColor: '#15803d',
+        delivered: false,
+        floors: 2,
+        kids: [
+            { name: 'Sofia', status: 'BRAVA', delivered: false, floor: 1, x: 330, label: 'Alberello di Sofia' },
+            { name: 'Luca', status: 'MONELLO', delivered: false, floor: 1, x: 640, label: 'Scrivania di Luca' },
+            { name: 'Leo', status: 'BRAVO', delivered: false, floor: 0, x: 870, label: 'Calza di Leo' }
+        ],
+        residents: [
+            { name: 'Zio Gianni', role: 'Zio', floor: 0, x: 440, minX: 330, maxX: 760, speed: 75, dir: 1, state: 'PATROL', timer: 99, alert: 0, color: '#0284c7' },
+            { name: 'Nonno Pietro', role: 'Nonno', floor: 0, x: 780, minX: 580, maxX: 960, speed: 48, dir: -1, state: 'SLEEP', timer: 0, alert: 0, color: '#6d28d9' },
+            { name: 'Mamma Sara', role: 'Genitore', floor: 1, x: 500, minX: 290, maxX: 880, speed: 80, dir: 1, state: 'SLEEP', timer: 0, alert: 0, color: '#be185d' },
+            { name: 'Sofia (Bimba)', role: 'Bambina', floor: 1, x: 330, minX: 290, maxX: 500, speed: 55, dir: 1, state: 'SLEEP', timer: 0, alert: 0, color: '#059669' },
+            { name: 'Luca (Bimbo)', role: 'Bambino', floor: 1, x: 640, minX: 540, maxX: 860, speed: 60, dir: -1, state: 'SLEEP', timer: 0, alert: 0, color: '#d97706' },
+            { name: 'Leo (Bimbo)', role: 'Bambino', floor: 0, x: 870, minX: 700, maxX: 960, speed: 55, dir: -1, state: 'SLEEP', timer: 0, alert: 0, color: '#dc2626' }
+        ],
+        pets: [
+            { type: 'CAT', name: 'Micio', floor: 0, x: 620, awakeTimer: 0, soundWave: 0 },
+            { type: 'DOG', name: 'Rex', floor: 1, x: 770, awakeTimer: 0, soundWave: 0 }
+        ],
+        hidingSpots: [
+            { type: 'TABLE', label: 'Sotto il Tavolo', floor: 0, x: 480 },
+            { type: 'CURTAIN', label: 'Dietro la Tenda', floor: 0, x: 730 },
+            { type: 'BED', label: 'Sotto il Letto', floor: 1, x: 420 },
+            { type: 'WARDROBE', label: "Nell'Armadio", floor: 1, x: 860 }
+        ]
+    },
+    {
+        id: 2,
+        familyName: 'Palazzo Grande Verdi',
+        mapX: 650,
+        mapY: 560,
+        roofColor: '#1d4ed8',
+        delivered: false,
+        floors: 3,
+        kids: [
+            { name: 'Giulia', status: 'BRAVA', delivered: false, floor: 2, x: 350, label: 'Letto di Giulia' },
+            { name: 'Matteo', status: 'MONELLO', delivered: false, floor: 2, x: 780, label: 'Letto di Matteo' },
+            { name: 'Chiara', status: 'BRAVA', delivered: false, floor: 1, x: 430, label: 'Albero di Chiara' }
+        ],
+        residents: [
+            { name: 'Papà Paolo', role: 'Genitore', floor: 0, x: 520, minX: 340, maxX: 880, speed: 85, dir: 1, state: 'PATROL', timer: 99, alert: 0, color: '#1e40af' },
+            { name: 'Zia Lucia', role: 'Zia', floor: 1, x: 650, minX: 320, maxX: 910, speed: 78, dir: -1, state: 'PATROL', timer: 99, alert: 0, color: '#9d174d' },
+            { name: 'Nonna Ada', role: 'Nonna', floor: 1, x: 840, minX: 600, maxX: 950, speed: 45, dir: -1, state: 'SLEEP', timer: 0, alert: 0, color: '#7e22ce' },
+            { name: 'Nonno Ugo', role: 'Nonno', floor: 0, x: 820, minX: 600, maxX: 950, speed: 45, dir: -1, state: 'SLEEP', timer: 0, alert: 0, color: '#4338ca' },
+            { name: 'Giulia (Bimba)', role: 'Bambina', floor: 2, x: 350, minX: 290, maxX: 550, speed: 60, dir: 1, state: 'SLEEP', timer: 0, alert: 0, color: '#15803d' },
+            { name: 'Matteo (Bimbo)', role: 'Bambino', floor: 2, x: 780, minX: 620, maxX: 900, speed: 65, dir: -1, state: 'SLEEP', timer: 0, alert: 0, color: '#b45309' },
+            { name: 'Chiara (Bimba)', role: 'Bambina', floor: 1, x: 430, minX: 290, maxX: 560, speed: 58, dir: 1, state: 'SLEEP', timer: 0, alert: 0, color: '#0f766e' }
+        ],
+        pets: [
+            { type: 'DOG', name: 'Rocky', floor: 0, x: 670, awakeTimer: 0, soundWave: 0 },
+            { type: 'CAT', name: 'Luna', floor: 2, x: 570, awakeTimer: 0, soundWave: 0 }
+        ],
+        hidingSpots: [
+            { type: 'TABLE', label: 'Sotto il Tavolo', floor: 0, x: 470 },
+            { type: 'CURTAIN', label: 'Dietro la Tenda', floor: 0, x: 910 },
+            { type: 'WARDROBE', label: "Nell'Armadio", floor: 1, x: 560 },
+            { type: 'CURTAIN', label: 'Dietro la Tenda', floor: 1, x: 920 },
+            { type: 'BED', label: 'Sotto il Letto', floor: 2, x: 470 },
+            { type: 'WARDROBE', label: "Nell'Armadio", floor: 2, x: 880 }
+        ]
+    }
+];
+
+// ============================================================================
+// FASE 2A: VOLO CON LA SLITTA TRA LE CASE
+// ============================================================================
+const SleighMode = {
+    x: 160,
+    y: 420,
+    vx: 0,
+    vy: 0,
+    angle: 0,
+    trail: [],
+
+    init() {
+        this.updateUI();
+        const target = this.getNextHouse();
+        if (target) {
+            showToast(`Segui la freccia dorata fino a ${target.familyName} e premi SPAZIO!`);
+        }
+    },
+
+    getNextHouse() {
+        return HOUSES_DATA.find(h => !h.delivered) || null;
+    },
+
+    updateUI() {
+        const doneCount = HOUSES_DATA.filter(h => h.delivered).length;
+        const target = this.getNextHouse();
+
+        document.getElementById('phase-icon').textContent = '🛷';
+        document.getElementById('phase-title').textContent = 'Fase 2: Volo con la Slitta';
+        document.getElementById('phase-subtitle').textContent = target
+            ? `Destinazione: ${target.familyName}`
+            : 'Tutte le case completate!';
+        document.getElementById('stats-text').textContent = `🏠 Case: ${doneCount}/${HOUSES_DATA.length} | ❤️ Spirito: ${'❤️'.repeat(GameState.spirit)}`;
+        document.getElementById('parchment-panel').style.display = 'none';
+        document.getElementById('btn-toggle-list').style.display = 'none';
+
+        document.getElementById('bottom-controls').innerHTML = `
+            <button class="action-pill primary" onclick="SleighMode.tryLand()">
+                🎅 Parcheggia Slitta &amp; Scendi dal Camino (SPAZIO)
+            </button>
+        `;
+    },
+
+    tryLand() {
+        const target = this.getNextHouse();
+        if (!target) return;
+
+        const dist = Math.hypot(this.x - target.mapX, this.y - target.mapY);
+        if (dist < 130) {
+            AudioFX.jingle();
+            spawnParticles(target.mapX, target.mapY, '#ffe08a', 25);
+            enterHousePhase(target);
+        } else {
+            showToast("Avvicinati alla casa illuminata indicata dalla freccia!");
+        }
+    },
+
+    update(dt) {
+        const accel = 580;
+        const friction = 0.90;
+
+        if (GameState.keys['ArrowLeft'] || GameState.keys['KeyA']) this.vx -= accel * dt;
+        if (GameState.keys['ArrowRight'] || GameState.keys['KeyD']) this.vx += accel * dt;
+        if (GameState.keys['ArrowUp'] || GameState.keys['KeyW']) this.vy -= accel * dt;
+        if (GameState.keys['ArrowDown'] || GameState.keys['KeyS']) this.vy += accel * dt;
+
+        this.vx *= friction;
+        this.vy *= friction;
+
+        this.x += this.vx * dt;
+        this.y += this.vy * dt;
+
+        this.x = Math.max(70, Math.min(LOGICAL_W - 70, this.x));
+        this.y = Math.max(100, Math.min(LOGICAL_H - 90, this.y));
+
+        if (Math.hypot(this.vx, this.vy) > 15) {
+            this.angle = Math.atan2(this.vy, this.vx);
+            if (Math.random() < 0.45) {
+                this.trail.push({ x: this.x, y: this.y, life: 1.0 });
+            }
+        }
+
+        this.trail.forEach(t => t.life -= dt * 1.4);
+        this.trail = this.trail.filter(t => t.life > 0);
+    },
+
+    draw() {
+        // Paesaggio notturno innevato visto dall'alto
+        const bg = ctx.createLinearGradient(0, 0, 0, LOGICAL_H);
+        bg.addColorStop(0, '#091630');
+        bg.addColorStop(1, '#132a52');
+        ctx.fillStyle = bg;
+        ctx.fillRect(0, 0, LOGICAL_W, LOGICAL_H);
+
+        // Colline innevate e strade del villaggio
+        ctx.fillStyle = '#dce8fa';
+        ctx.beginPath();
+        ctx.ellipse(240, 260, 290, 170, 0.1, 0, Math.PI * 2);
+        ctx.ellipse(960, 280, 310, 180, -0.1, 0, Math.PI * 2);
+        ctx.ellipse(640, 580, 380, 160, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Sentiero innevato tra le case
+        ctx.strokeStyle = '#9db4d9';
+        ctx.lineWidth = 24;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(340, 250);
+        ctx.lineTo(940, 280);
+        ctx.lineTo(650, 590);
+        ctx.stroke();
+
+        // Alberi di Natale decorativi nel villaggio
+        const trees = [[140, 190], [560, 170], [1130, 190], [260, 560], [1020, 560], [640, 360]];
+        trees.forEach(([tx, ty]) => this.drawPineTree(tx, ty));
+
+        // Disegna le case
+        const target = this.getNextHouse();
+        HOUSES_DATA.forEach(house => {
+            const isTarget = target && target.id === house.id;
+            this.drawVillageHouse(house, isTarget);
+        });
+
+        // Scia magica dorata della slitta
+        this.trail.forEach(t => {
+            ctx.fillStyle = `rgba(255, 224, 138, ${t.life * 0.7})`;
+            ctx.beginPath();
+            ctx.arc(t.x, t.y, 6 * t.life, 0, Math.PI * 2);
+            ctx.fill();
+        });
+
+        // Disegna la Slitta con le Renne
+        this.drawFlyingSleigh();
+
+        // FRECCIA DIREZIONALE VERSO LA CASA TARGET
+        if (target) {
+            this.drawGuideArrow(target);
+        }
+    },
+
+    drawPineTree(x, y) {
+        ctx.fillStyle = '#5c3a21';
+        ctx.fillRect(x - 5, y + 10, 10, 14);
+        ctx.fillStyle = '#156138';
+        ctx.beginPath();
+        ctx.moveTo(x, y - 34);
+        ctx.lineTo(x - 22, y + 12);
+        ctx.lineTo(x + 22, y + 12);
+        ctx.closePath();
+        ctx.fill();
+        // Neve sui rami
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath();
+        ctx.moveTo(x, y - 34);
+        ctx.lineTo(x - 10, y - 14);
+        ctx.lineTo(x + 10, y - 14);
+        ctx.closePath();
+        ctx.fill();
+    },
+
+    drawVillageHouse(house, isTarget) {
+        const { mapX: x, mapY: y, roofColor, familyName, delivered, floors } = house;
+
+        // Alone luminoso se è la casa target
+        if (isTarget) {
+            const pulse = 85 + Math.sin(Date.now() / 200) * 14;
+            const glow = ctx.createRadialGradient(x, y, 10, x, y, pulse);
+            glow.addColorStop(0, 'rgba(255, 224, 138, 0.65)');
+            glow.addColorStop(1, 'rgba(255, 224, 138, 0)');
+            ctx.fillStyle = glow;
+            ctx.beginPath();
+            ctx.arc(x, y, pulse, 0, Math.PI * 2);
+            ctx.fill();
+        }
+
+        // Corpo casa
+        ctx.fillStyle = '#f3e5c8';
+        ctx.beginPath();
+        ctx.roundRect(x - 55, y - 20, 110, 65, 8);
+        ctx.fill();
+        ctx.strokeStyle = '#5c3a21';
+        ctx.lineWidth = 3;
+        ctx.stroke();
+
+        // Camino
+        ctx.fillStyle = '#7f1d1d';
+        ctx.fillRect(x + 24, y - 62, 18, 30);
+
+        // Tetto innevato
+        ctx.fillStyle = roofColor;
+        ctx.beginPath();
+        ctx.moveTo(x - 66, y - 18);
+        ctx.lineTo(x, y - 64);
+        ctx.lineTo(x + 66, y - 18);
+        ctx.closePath();
+        ctx.fill();
+
+        // Bordo neve sul tetto
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 6;
+        ctx.beginPath();
+        ctx.moveTo(x - 66, y - 18);
+        ctx.lineTo(x, y - 64);
+        ctx.lineTo(x + 66, y - 18);
+        ctx.stroke();
+
+        // Finestre illuminate
+        ctx.fillStyle = delivered ? '#475569' : '#fde047';
+        ctx.fillRect(x - 36, y - 4, 22, 22);
+        ctx.fillRect(x + 14, y - 4, 22, 22);
+
+        // Etichetta casa
+        ctx.fillStyle = 'rgba(10, 20, 44, 0.88)';
+        ctx.beginPath();
+        ctx.roundRect(x - 88, y + 52, 176, 30, 10);
+        ctx.fill();
+        ctx.strokeStyle = delivered ? '#4ade80' : (isTarget ? '#ffe08a' : '#64748b');
+        ctx.lineWidth = 2;
+        ctx.stroke();
+
+        ctx.fillStyle = delivered ? '#86efac' : '#fff';
+        ctx.font = '800 13px Nunito';
+        ctx.textAlign = 'center';
+        ctx.fillText(delivered ? `✅ ${familyName}` : `${familyName} (${floors} Piani)`, x, y + 71);
+
+        // Prompt atterraggio se Babbo Natale è vicino
+        const dist = Math.hypot(this.x - x, this.y - y);
+        if (isTarget && dist < 130) {
+            ctx.fillStyle = '#22c55e';
+            ctx.beginPath();
+            ctx.roundRect(x - 105, y - 98, 210, 30, 15);
+            ctx.fill();
+            ctx.fillStyle = '#052e16';
+            ctx.font = '900 13px Nunito';
+            ctx.fillText('Premi SPAZIO per scendere!', x, y - 78);
+        }
+    },
+
+    drawFlyingSleigh() {
+        ctx.save();
+        ctx.translate(this.x, this.y);
+
+        // Renne che trainano
+        const gallop = Math.sin(Date.now() / 110) * 4;
+        ctx.fillStyle = '#8d5524';
+        ctx.beginPath();
+        ctx.ellipse(48, -6 + gallop, 14, 8, 0, 0, Math.PI * 2);
+        ctx.ellipse(76, -8 - gallop, 14, 8, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Naso rosso di Rudolph!
+        ctx.fillStyle = '#ff2a3c';
+        ctx.beginPath();
+        ctx.arc(90, -10 - gallop, 4, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Redini dorate
+        ctx.strokeStyle = '#ffd166';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(18, -4);
+        ctx.lineTo(76, -8 - gallop);
+        ctx.stroke();
+
+        // Slitta
+        ctx.fillStyle = '#d92b3a';
+        ctx.beginPath();
+        ctx.roundRect(-28, -14, 48, 22, 8);
+        ctx.fill();
+        ctx.strokeStyle = '#ffd166';
+        ctx.lineWidth = 3;
+        ctx.stroke();
+
+        // Babbo Natale alla guida
+        ctx.fillStyle = '#fff';
+        ctx.beginPath();
+        ctx.arc(-6, -18, 9, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#d92b3a';
+        ctx.beginPath();
+        ctx.arc(-6, -22, 8, Math.PI, 0);
+        ctx.fill();
+
+        ctx.restore();
+    },
+
+    drawGuideArrow(target) {
+        const dx = target.mapX - this.x;
+        const dy = target.mapY - this.y;
+        const dist = Math.hypot(dx, dy);
+        if (dist < 90) return;
+
+        const ang = Math.atan2(dy, dx);
+        const ax = this.x + Math.cos(ang) * 78;
+        const ay = this.y + Math.sin(ang) * 78;
+
+        ctx.save();
+        ctx.translate(ax, ay);
+        ctx.rotate(ang);
+
+        ctx.fillStyle = '#ffe08a';
+        ctx.strokeStyle = '#b91c1c';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.moveTo(18, 0);
+        ctx.lineTo(-10, -12);
+        ctx.lineTo(-4, 0);
+        ctx.lineTo(-10, 12);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.restore();
+    }
+};
+
+// ============================================================================
+// FASE 2B: MISSIONE STEALTH DENTRO LA CASA MULTIPIANO
+// ============================================================================
+const HouseMode = {
+    house: null,
+    santa: {
+        floor: 0,
+        x: 240,
+        speed: 215,
+        hiddenSpot: null, // Riferimento al nascondiglio se nascosto
+        facing: 1,
+        walkAnim: 0,
+        noiseLevel: 0
+    },
+    chimneyX: 240,
+    stairsX: [380, 810], // Scale interne per salire/scendere tra i piani
+    floorBounds: { minX: 210, maxX: 1000 },
+
+    init(houseData) {
+        // Clona profondamente i dati della casa per permettere eventuali retry
+        this.house = JSON.parse(JSON.stringify(houseData));
+        this.santa.floor = 0;
+        this.santa.x = this.chimneyX;
+        this.santa.hiddenSpot = null;
+        this.santa.noiseLevel = 0;
+
+        this.renderParchment();
+        document.getElementById('parchment-panel').style.display = 'block';
+        document.getElementById('btn-toggle-list').style.display = 'inline-block';
+
+        this.updateUI();
+        showToast(`Sei entrato in ${this.house.familyName}! Controlla la Lista e consegna i regali!`);
+    },
+
+    renderParchment() {
+        document.getElementById('house-title-parchment').textContent =
+            `${this.house.familyName} (${this.house.residents.length} abitanti)`;
+
+        const container = document.getElementById('kids-list-container');
+        container.innerHTML = this.house.kids.map(k => {
+            const isGood = k.status === 'BRAVO' || k.status === 'BRAVA';
+            const statusText = k.status === 'BRAVO' ? 'ha fatto il bravo' :
+                               k.status === 'BRAVA' ? 'ha fatto la brava' :
+                               k.status === 'MONELLO' ? 'ha fatto il monello' : 'ha fatto la monella';
+            return `
+                <div class="kid-row ${k.delivered ? 'done' : ''}">
+                    <span>${k.delivered ? '✅' : '👤'} ${k.name}: <i>${statusText}</i></span>
+                    <span class="${isGood ? 'badge-good' : 'badge-naughty'}">
+                        ${isGood ? '🎁 Regalo' : '🪨 Carbone'}
+                    </span>
+                </div>
+            `;
+        }).join('');
+    },
+
+    getFloorY(floorIndex) {
+        // Calcola la Y del pavimento di ciascun piano
+        const totalFloors = this.house.floors;
+        const bottomY = 655;
+        const floorHeight = totalFloors === 3 ? 175 : 230;
+        return bottomY - floorIndex * floorHeight;
+    },
+
+    allDelivered() {
+        return this.house.kids.every(k => k.delivered);
+    },
+
+    updateUI() {
+        const deliveredCount = this.house.kids.filter(k => k.delivered).length;
+        document.getElementById('phase-icon').textContent = '🎅';
+        document.getElementById('phase-title').textContent = `${this.house.familyName}`;
+        document.getElementById('phase-subtitle').textContent = this.allDelivered()
+            ? 'Torna al Camino al Piano Terra per uscire!'
+            : `Consegne: ${deliveredCount}/${this.house.kids.length} • Usa le scale per cambiare piano`;
+        document.getElementById('stats-text').textContent = `❤️ Spirito: ${'❤️'.repeat(GameState.spirit)} | ⭐ Punti: ${GameState.score}`;
+
+        this.updateContextButtons();
+    },
+
+    updateContextButtons() {
+        const bottom = document.getElementById('bottom-controls');
+        const s = this.santa;
+
+        if (s.hiddenSpot) {
+            bottom.innerHTML = `
+                <button class="action-pill danger" onclick="HouseMode.interact()">
+                    👀 Esci dal Nascondiglio (${s.hiddenSpot.label}) [SPAZIO]
+                </button>
+            `;
+            return;
+        }
+
+        let buttons = [];
+
+        // Controlla se vicino a un bambino/segnaposto consegna sul piano corrente
+        const nearKid = this.house.kids.find(k => !k.delivered && k.floor === s.floor && Math.abs(k.x - s.x) < 65);
+        if (nearKid) {
+            buttons.push(`
+                <button class="action-pill primary" onclick="HouseMode.deliverItem('TOY')">
+                    🎁 Metti Giocattolo a ${nearKid.name} [1]
+                </button>
+                <button class="action-pill coal" onclick="HouseMode.deliverItem('COAL')">
+                    🪨 Metti Carbone a ${nearKid.name} [2]
+                </button>
+            `);
+        }
+
+        // Controlla se vicino a un nascondiglio
+        const nearHide = this.house.hidingSpots.find(h => h.floor === s.floor && Math.abs(h.x - s.x) < 58);
+        if (nearHide) {
+            buttons.push(`
+                <button class="action-pill" onclick="HouseMode.interact()">
+                    🫣 Nasconditi: ${nearHide.label} [SPAZIO]
+                </button>
+            `);
+        }
+
+        // Controlla se vicino alle scale
+        const nearStair = this.stairsX.find(sx => Math.abs(sx - s.x) < 50);
+        if (nearStair) {
+            if (s.floor < this.house.floors - 1) {
+                buttons.push(`<button class="action-pill" onclick="HouseMode.changeFloor(1)">⬆️ Sali Piano [W / ▲]</button>`);
+            }
+            if (s.floor > 0) {
+                buttons.push(`<button class="action-pill" onclick="HouseMode.changeFloor(-1)">⬇️ Scendi Piano [S / ▼]</button>`);
+            }
+        }
+
+        // Controlla se vicino al camino al piano 0
+        if (s.floor === 0 && Math.abs(s.x - this.chimneyX) < 65) {
+            if (this.allDelivered()) {
+                buttons.push(`
+                    <button class="action-pill primary" onclick="HouseMode.exitChimney()">
+                        🔥 Esci dal Camino &amp; Risali sulla Slitta! [SPAZIO]
+                    </button>
+                `);
+            }
+        }
+
+        if (buttons.length === 0) {
+            buttons.push(`<div class="action-pill" style="opacity:0.85; cursor:default;">Frecce / WASD per muoverti • Avvicinati a letti, scale o nascondigli</div>`);
+        }
+
+        bottom.innerHTML = buttons.join('');
+    },
+
+    changeFloor(delta) {
+        if (this.santa.hiddenSpot) return;
+        const nextFloor = this.santa.floor + delta;
+        if (nextFloor >= 0 && nextFloor < this.house.floors) {
+            this.santa.floor = nextFloor;
+            AudioFX.box();
+            this.updateUI();
+        }
+    },
+
+    interact() {
+        const s = this.santa;
+        if (s.hiddenSpot) {
+            s.hiddenSpot = null;
+            AudioFX.hide();
+            this.updateUI();
+            return;
+        }
+
+        // 1. Se al camino al piano 0 e tutto consegnato -> esci!
+        if (s.floor === 0 && Math.abs(s.x - this.chimneyX) < 65 && this.allDelivered()) {
+            this.exitChimney();
+            return;
+        }
+
+        // 2. Se vicino a un nascondiglio -> nasconditi!
+        const nearHide = this.house.hidingSpots.find(h => h.floor === s.floor && Math.abs(h.x - s.x) < 58);
+        if (nearHide) {
+            s.hiddenSpot = nearHide;
+            s.x = nearHide.x;
+            AudioFX.hide();
+            showToast(`Ti sei nascosto ${nearHide.label.toLowerCase()}! Resta fermo finché non tornano a dormire.`);
+            this.updateUI();
+            return;
+        }
+
+        // 3. Se vicino alle scale -> cambia piano
+        const nearStair = this.stairsX.find(sx => Math.abs(sx - s.x) < 50);
+        if (nearStair) {
+            if (s.floor < this.house.floors - 1) this.changeFloor(1);
+            else if (s.floor > 0) this.changeFloor(-1);
+        }
+    },
+
+    deliverItem(itemType) {
+        const s = this.santa;
+        if (s.hiddenSpot) return;
+
+        const nearKid = this.house.kids.find(k => !k.delivered && k.floor === s.floor && Math.abs(k.x - s.x) < 65);
+        if (!nearKid) return;
+
+        const shouldGetToy = (nearKid.status === 'BRAVO' || nearKid.status === 'BRAVA');
+        const isCorrect = (itemType === 'TOY' && shouldGetToy) || (itemType === 'COAL' && !shouldGetToy);
+
+        if (isCorrect) {
+            nearKid.delivered = true;
+            GameState.score += 250;
+            if (itemType === 'TOY') {
+                AudioFX.deliverGood();
+                spawnParticles(nearKid.x, this.getFloorY(nearKid.floor) - 40, '#4ade80', 24);
+                showToast(`Ottimo! Hai lasciato il giocattolo a ${nearKid.name}!`);
+            } else {
+                AudioFX.deliverCoal();
+                spawnParticles(nearKid.x, this.getFloorY(nearKid.floor) - 40, '#fbbf24', 20);
+                showToast(`Giusto! ${nearKid.name} aveva fatto ${nearKid.status === 'MONELLO' ? 'il monello' : 'la monella'}: ecco il carbone!`);
+            }
+            this.renderParchment();
+            this.updateUI();
+
+            if (this.allDelivered()) {
+                showToast("Tutti i bambini di questa casa sono stati serviti! Torna al camino al piano terra!");
+            }
+        } else {
+            AudioFX.alert();
+            showToast(`Attenzione! Controlla bene la Lista: ${nearKid.name} ${shouldGetToy ? 'è stato bravo (vuole il Giocattolo)!' : 'ha fatto il monello (merita il Carbone)!'}`);
+        }
+    },
+
+    exitChimney() {
+        AudioFX.sleighLoad();
+        GameState.score += 300;
+        const original = HOUSES_DATA.find(h => h.id === this.house.id);
+        if (original) original.delivered = true;
+
+        if (HOUSES_DATA.every(h => h.delivered)) {
+            endGame(true);
+        } else {
+            showToast(`${this.house.familyName} completata! Si vola verso la prossima casa!`);
+            startSleighPhase();
+        }
+    },
+
+    handleClick(mx, my) {
+        // Permette di cliccare direttamente su scale o nascondigli vicini
+        this.interact();
+    },
+
+    update(dt) {
+        const s = this.santa;
+        let moving = false;
+
+        if (!s.hiddenSpot) {
+            if (GameState.keys['ArrowLeft'] || GameState.keys['KeyA']) {
+                s.x -= s.speed * dt;
+                s.facing = -1;
+                moving = true;
+            }
+            if (GameState.keys['ArrowRight'] || GameState.keys['KeyD']) {
+                s.x += s.speed * dt;
+                s.facing = 1;
+                moving = true;
+            }
+            // Cambio piano rapido con Su/Giù vicino alle scale
+            if (GameState.keys['ArrowUp'] || GameState.keys['KeyW']) {
+                const nearStair = this.stairsX.find(sx => Math.abs(sx - s.x) < 48);
+                if (nearStair && s.floor < this.house.floors - 1) {
+                    GameState.keys['ArrowUp'] = false;
+                    GameState.keys['KeyW'] = false;
+                    this.changeFloor(1);
+                }
+            }
+            if (GameState.keys['ArrowDown'] || GameState.keys['KeyS']) {
+                const nearStair = this.stairsX.find(sx => Math.abs(sx - s.x) < 48);
+                if (nearStair && s.floor > 0) {
+                    GameState.keys['ArrowDown'] = false;
+                    GameState.keys['KeyS'] = false;
+                    this.changeFloor(-1);
+                }
+            }
+
+            s.x = Math.max(this.floorBounds.minX, Math.min(this.floorBounds.maxX, s.x));
+        }
+
+        if (moving) {
+            s.walkAnim += dt * 10;
+            s.noiseLevel = Math.min(1, s.noiseLevel + dt * 1.1);
+        } else {
+            s.noiseLevel = Math.max(0, s.noiseLevel - dt * 1.5);
+        }
+
+        // Aggiorna animali domestici (cani e gatti)
+        this.house.pets.forEach(pet => {
+            if (pet.soundWave > 0) pet.soundWave = Math.max(0, pet.soundWave - dt * 1.8);
+            if (pet.awakeTimer > 0) {
+                pet.awakeTimer -= dt;
+                return;
+            }
+
+            // Se Babbo Natale passa vicino all'animale senza essere nascosto, l'animale si sveglia e fa il verso!
+            if (!s.hiddenSpot && pet.floor === s.floor && Math.abs(pet.x - s.x) < 88) {
+                pet.awakeTimer = 5.5;
+                pet.soundWave = 1.0;
+                if (pet.type === 'DOG') {
+                    AudioFX.bark();
+                    showToast(`🐶 ${pet.name} abbaia: "BAU! BAU!" Qualcuno si sta svegliando! Nasconditi!`);
+                } else {
+                    AudioFX.meow();
+                    showToast(`🐱 ${pet.name} miagola forte: "MIAOOO!" Nasconditi subito!`);
+                }
+
+                // Sveglia le persone sullo stesso piano o piani adiacenti!
+                this.house.residents.forEach(res => {
+                    if (Math.abs(res.floor - pet.floor) <= 1 && res.state === 'SLEEP') {
+                        res.state = 'AWAKE';
+                        res.timer = 7.5;
+                        res.dir = (pet.x > res.x) ? 1 : -1;
+                    }
+                });
+            }
+        });
+
+        // Aggiorna tutti gli abitanti (genitori, nonni, zii, bambini)
+        this.house.residents.forEach(res => {
+            // Risveglio casuale periodico se Babbo Natale fa rumore sullo stesso piano
+            if (res.state === 'SLEEP') {
+                if (!s.hiddenSpot && res.floor === s.floor && s.noiseLevel > 0.65 && Math.abs(res.x - s.x) < 165 && Math.random() < dt * 0.7) {
+                    res.state = 'AWAKE';
+                    res.timer = 6.5;
+                    AudioFX.alert();
+                    showToast(`❗ ${res.name} ha sentito dei passi e si è svegliato!`);
+                }
+                return;
+            }
+
+            // Pattugliamento quando sveglio (AWAKE o PATROL)
+            if (res.state === 'AWAKE') {
+                res.timer -= dt;
+                if (res.timer <= 0) {
+                    res.state = 'SLEEP';
+                    res.alert = 0;
+                    return;
+                }
+            }
+
+            res.x += res.speed * res.dir * dt;
+            if (res.x <= res.minX) {
+                res.x = res.minX;
+                res.dir = 1;
+            } else if (res.x >= res.maxX) {
+                res.x = res.maxX;
+                res.dir = -1;
+            }
+
+            // Controllo cono visivo verso Babbo Natale
+            if (!s.hiddenSpot && res.floor === s.floor) {
+                const dx = s.x - res.x;
+                const inFront = (res.dir === 1 && dx > -15 && dx < 165) || (res.dir === -1 && dx < 15 && dx > -165);
+                if (inFront) {
+                    res.alert += dt * 1.65;
+                    if (res.alert >= 1.0) {
+                        this.onSantaCaught(res);
+                    }
+                } else {
+                    res.alert = Math.max(0, res.alert - dt * 0.8);
+                }
+            } else {
+                res.alert = Math.max(0, res.alert - dt * 0.8);
+            }
+        });
+
+        this.updateContextButtons();
+    },
+
+    onSantaCaught(resident) {
+        AudioFX.caught();
+        GameState.spirit--;
+        if (GameState.spirit <= 0) {
+            endGame(false);
+        } else {
+            showToast(`😱 Oh no! ${resident.name} ti ha visto! Riproviamo questa casa (-1 ❤️ Spirito)!`, 3400);
+            const original = HOUSES_DATA.find(h => h.id === this.house.id);
+            this.init(original);
+        }
+    },
+
+    draw() {
+        // Sfondo cielo notturno esterno alla sezione della casa
+        ctx.fillStyle = '#071124';
+        ctx.fillRect(0, 0, LOGICAL_W, LOGICAL_H);
+
+        const houseLeft = 180;
+        const houseRight = 1030;
+        const houseW = houseRight - houseLeft;
+        const groundY = 655;
+        const floorH = this.house.floors === 3 ? 175 : 230;
+        const topY = groundY - this.house.floors * floorH;
+
+        // Tetto spiovente sopra la casa
+        ctx.fillStyle = this.house.roofColor;
+        ctx.beginPath();
+        ctx.moveTo(houseLeft - 35, topY);
+        ctx.lineTo((houseLeft + houseRight) / 2, topY - 82);
+        ctx.lineTo(houseRight + 35, topY);
+        ctx.closePath();
+        ctx.fill();
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 7;
+        ctx.stroke();
+
+        // Comignolo del camino collegato al piano terra
+        ctx.fillStyle = '#7f1d1d';
+        ctx.fillRect(this.chimneyX - 24, topY - 72, 48, 72);
+
+        // Disegna ciascun piano della casa
+        for (let f = 0; f < this.house.floors; f++) {
+            const fy = this.getFloorY(f);
+            const ceilingY = fy - floorH;
+
+            // Parete interna stanza
+            const roomGrad = ctx.createLinearGradient(0, ceilingY, 0, fy);
+            roomGrad.addColorStop(0, f === 0 ? '#3b2416' : '#233252');
+            roomGrad.addColorStop(1, f === 0 ? '#52321e' : '#2f436e');
+            ctx.fillStyle = roomGrad;
+            ctx.fillRect(houseLeft, ceilingY, houseW, floorH);
+
+            // Pareti divisorie interne decorative
+            ctx.strokeStyle = 'rgba(0,0,0,0.35)';
+            ctx.lineWidth = 4;
+            ctx.strokeRect(houseLeft, ceilingY, houseW, floorH);
+
+            // Pavimento in legno
+            ctx.fillStyle = '#783f1d';
+            ctx.fillRect(houseLeft - 6, fy - 10, houseW + 12, 12);
+
+            // Etichetta piano
+            ctx.fillStyle = 'rgba(255,255,255,0.35)';
+            ctx.font = '800 13px Nunito';
+            ctx.textAlign = 'left';
+            ctx.fillText(f === 0 ? 'Piano Terra (Salotto)' : `Piano ${f}° (Camere)`, houseLeft + 14, ceilingY + 22);
+        }
+
+        // Camino e Albero di Natale al Piano Terra (Salotto)
+        this.drawFireplaceAndTree(this.chimneyX, groundY);
+
+        // Scale interne tra i piani
+        for (let f = 0; f < this.house.floors - 1; f++) {
+            const fy = this.getFloorY(f);
+            this.stairsX.forEach(sx => this.drawStairs(sx, fy, floorH));
+        }
+
+        // Nascondigli interattivi (Tavolo, Tenda, Letto, Armadio)
+        this.house.hidingSpots.forEach(spot => {
+            const fy = this.getFloorY(spot.floor);
+            this.drawHidingSpot(spot, fy);
+        });
+
+        // Segnaposto consegna dei bambini (Nome + stato consegna)
+        this.house.kids.forEach(kid => {
+            const fy = this.getFloorY(kid.floor);
+            this.drawKidDeliverySpot(kid, fy);
+        });
+
+        // Animali domestici (Cane / Gatto)
+        this.house.pets.forEach(pet => {
+            const fy = this.getFloorY(pet.floor);
+            this.drawPet(pet, fy);
+        });
+
+        // Abitanti della casa (Genitori, Nonni, Zii, Bambini)
+        this.house.residents.forEach(res => {
+            const fy = this.getFloorY(res.floor);
+            this.drawResident(res, fy);
+        });
+
+        // Babbo Natale (se non è dentro un nascondiglio chiuso)
+        this.drawSanta();
+
+        // Neve sul terreno fuori casa
+        ctx.fillStyle = '#e2e8f0';
+        ctx.fillRect(0, groundY + 2, LOGICAL_W, LOGICAL_H - groundY);
+    },
+
+    drawFireplaceAndTree(cx, groundY) {
+        // Camino
+        ctx.fillStyle = '#991b1b';
+        ctx.beginPath();
+        ctx.roundRect(cx - 42, groundY - 105, 84, 95, 8);
+        ctx.fill();
+        ctx.fillStyle = '#1c1917';
+        ctx.beginPath();
+        ctx.roundRect(cx - 24, groundY - 65, 48, 55, 6);
+        ctx.fill();
+
+        // Fiamma spenta/brace leggera
+        ctx.fillStyle = 'rgba(251, 146, 60, 0.45)';
+        ctx.beginPath();
+        ctx.arc(cx, groundY - 22, 14, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Albero di Natale illuminato accanto al camino
+        const tx = cx + 82;
+        ctx.fillStyle = '#15803d';
+        ctx.beginPath();
+        ctx.moveTo(tx, groundY - 140);
+        ctx.lineTo(tx - 38, groundY - 22);
+        ctx.lineTo(tx + 38, groundY - 22);
+        ctx.closePath();
+        ctx.fill();
+        ctx.fillStyle = '#fde047';
+        ctx.font = '22px serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('⭐', tx, groundY - 136);
+    },
+
+    drawStairs(sx, fy, floorH) {
+        ctx.strokeStyle = '#d97706';
+        ctx.lineWidth = 5;
+        ctx.beginPath();
+        ctx.moveTo(sx - 24, fy - 10);
+        ctx.lineTo(sx + 24, fy - floorH);
+        ctx.stroke();
+
+        // Pioli
+        const steps = 6;
+        for (let i = 1; i < steps; i++) {
+            const t = i / steps;
+            const px = (sx - 24) + 48 * t;
+            const py = (fy - 10) - (floorH - 10) * t;
+            ctx.beginPath();
+            ctx.moveTo(px - 10, py);
+            ctx.lineTo(px + 10, py);
+            ctx.stroke();
+        }
+    },
+
+    drawHidingSpot(spot, fy) {
+        const x = spot.x;
+        const isSantaHere = this.santa.hiddenSpot === spot;
+
+        ctx.save();
+        ctx.translate(x, fy - 10);
+
+        if (spot.type === 'TABLE') {
+            ctx.fillStyle = '#92400e';
+            ctx.fillRect(-46, -54, 92, 10);
+            ctx.fillRect(-40, -44, 10, 44);
+            ctx.fillRect(30, -44, 10, 44);
+            // Tovaglia festiva
+            ctx.fillStyle = '#dc2626';
+            ctx.fillRect(-48, -56, 96, 14);
+        } else if (spot.type === 'CURTAIN') {
+            ctx.fillStyle = '#b91c1c';
+            ctx.beginPath();
+            ctx.roundRect(-34, -125, 68, 125, 6);
+            ctx.fill();
+            ctx.strokeStyle = '#fbbf24';
+            ctx.lineWidth = 3;
+            ctx.strokeRect(-34, -125, 68, 125);
+        } else if (spot.type === 'WARDROBE') {
+            ctx.fillStyle = '#5c3317';
+            ctx.beginPath();
+            ctx.roundRect(-36, -130, 72, 130, 6);
+            ctx.fill();
+            ctx.strokeStyle = '#a16207';
+            ctx.lineWidth = 3;
+            ctx.stroke();
+            ctx.beginPath();
+            ctx.moveTo(0, -130);
+            ctx.lineTo(0, 0);
+            ctx.stroke();
+        } else if (spot.type === 'BED') {
+            ctx.fillStyle = '#78350f';
+            ctx.fillRect(-52, -45, 10, 45);
+            ctx.fillRect(42, -32, 10, 32);
+            ctx.fillStyle = '#3b82f6';
+            ctx.beginPath();
+            ctx.roundRect(-45, -36, 90, 20, 6);
+            ctx.fill();
+            ctx.fillStyle = '#fff';
+            ctx.beginPath();
+            ctx.roundRect(-42, -44, 24, 12, 5);
+            ctx.fill();
+        }
+
+        // Indicatore etichetta nascondiglio
+        ctx.fillStyle = isSantaHere ? '#4ade80' : 'rgba(255,255,255,0.85)';
+        ctx.font = '800 11px Nunito';
+        ctx.textAlign = 'center';
+        ctx.fillText(isSantaHere ? '🫣 NASCOSTO' : spot.label, 0, 14);
+
+        ctx.restore();
+    },
+
+    drawKidDeliverySpot(kid, fy) {
+        const x = kid.x;
+        ctx.save();
+        ctx.translate(x, fy - 10);
+
+        // Calza / Segnaposto regalo
+        ctx.fillStyle = kid.delivered ? 'rgba(34, 197, 94, 0.25)' : 'rgba(245, 185, 66, 0.25)';
+        ctx.beginPath();
+        ctx.roundRect(-44, -78, 88, 68, 10);
+        ctx.fill();
+        ctx.strokeStyle = kid.delivered ? '#4ade80' : '#ffe08a';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+
+        ctx.font = '24px serif';
+        ctx.textAlign = 'center';
+        if (kid.delivered) {
+            const isGood = kid.status === 'BRAVO' || kid.status === 'BRAVA';
+            ctx.fillText(isGood ? '🎁✅' : '🪨✅', 0, -42);
+        } else {
+            ctx.fillText('🧦', 0, -42);
+        }
+
+        ctx.fillStyle = '#fff';
+        ctx.font = '900 12px Nunito';
+        ctx.fillText(kid.name, 0, -18);
+
+        ctx.restore();
+    },
+
+    drawPet(pet, fy) {
+        const x = pet.x;
+        const isAwake = pet.awakeTimer > 0;
+
+        ctx.save();
+        ctx.translate(x, fy - 10);
+
+        // Onda sonora se sta abbaiando o miagolando!
+        if (pet.soundWave > 0) {
+            ctx.strokeStyle = `rgba(248, 113, 113, ${pet.soundWave})`;
+            ctx.lineWidth = 4;
+            ctx.beginPath();
+            ctx.arc(0, -18, 25 + (1 - pet.soundWave) * 110, 0, Math.PI * 2);
+            ctx.stroke();
+        }
+
+        ctx.font = '32px serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(pet.type === 'DOG' ? '🐶' : '🐱', 0, -4);
+
+        ctx.fillStyle = isAwake ? '#fca5a5' : '#cbd5e1';
+        ctx.font = '800 11px Nunito';
+        ctx.fillText(isAwake ? (pet.type === 'DOG' ? 'BAU! BAU!' : 'MIAO!') : `${pet.name} (zZz)`, 0, -36);
+
+        ctx.restore();
+    },
+
+    drawResident(res, fy) {
+        const isAwake = res.state !== 'SLEEP';
+        ctx.save();
+        ctx.translate(res.x, fy - 10);
+
+        // Cono visivo se sveglio
+        if (isAwake) {
+            const grad = ctx.createLinearGradient(0, -45, res.dir * 160, -45);
+            grad.addColorStop(0, res.alert > 0.3 ? 'rgba(239, 68, 68, 0.45)' : 'rgba(253, 224, 71, 0.35)');
+            grad.addColorStop(1, 'rgba(253, 224, 71, 0)');
+            ctx.fillStyle = grad;
+            ctx.beginPath();
+            ctx.moveTo(0, -52);
+            ctx.lineTo(res.dir * 160, -88);
+            ctx.lineTo(res.dir * 160, -8);
+            ctx.closePath();
+            ctx.fill();
+        }
+
+        // Corpo personaggio
+        ctx.fillStyle = res.color;
+        ctx.beginPath();
+        ctx.roundRect(-16, -54, 32, 54, 10);
+        ctx.fill();
+
+        // Testa
+        ctx.fillStyle = '#fed7aa';
+        ctx.beginPath();
+        ctx.arc(0, -68, 15, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Capelli/dettaglio nonni
+        if (res.role === 'Nonna' || res.role === 'Nonno') {
+            ctx.fillStyle = '#e2e8f0';
+            ctx.beginPath();
+            ctx.arc(0, -73, 14, Math.PI, 0);
+            ctx.fill();
+        }
+
+        // Stato sopra la testa
+        ctx.fillStyle = isAwake ? '#fde047' : '#94a3b8';
+        ctx.font = '900 13px Nunito';
+        ctx.textAlign = 'center';
+        const statusIcon = res.alert > 0.2 ? '❗' : (isAwake ? '👀' : '💤');
+        ctx.fillText(`${statusIcon} ${res.name}`, 0, -90);
+
+        ctx.restore();
+    },
+
+    drawSanta() {
+        const s = this.santa;
+        const fy = this.getFloorY(s.floor);
+
+        // Se nascosto dietro tenda/armadio, mostra solo un piccolo indizio
+        if (s.hiddenSpot && (s.hiddenSpot.type === 'CURTAIN' || s.hiddenSpot.type === 'WARDROBE')) {
+            ctx.fillStyle = '#4ade80';
+            ctx.font = '800 13px Nunito';
+            ctx.textAlign = 'center';
+            ctx.fillText('🎅 (Nascosto)', s.x, fy - 145);
+            return;
+        }
+
+        const bob = Math.abs(Math.sin(s.walkAnim)) * 4;
+        const crouch = s.hiddenSpot ? 22 : 0;
+
+        ctx.save();
+        ctx.translate(s.x, fy - 10 + crouch - bob);
+
+        // Sacco dei regali sulle spalle
+        ctx.fillStyle = '#b45309';
+        ctx.beginPath();
+        ctx.arc(-s.facing * 18, -42, 18, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Vestito rosso Babbo Natale
+        ctx.fillStyle = '#dc2626';
+        ctx.beginPath();
+        ctx.roundRect(-20, -64 + crouch * 0.4, 40, 64 - crouch * 0.4, 14);
+        ctx.fill();
+
+        // Cintura nera e fibbia dorata
+        ctx.fillStyle = '#18181b';
+        ctx.fillRect(-20, -30, 40, 9);
+        ctx.fillStyle = '#facc15';
+        ctx.fillRect(-7, -32, 14, 13);
+
+        // Testa e barba bianca
+        ctx.fillStyle = '#fed7aa';
+        ctx.beginPath();
+        ctx.arc(0, -78, 16, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath();
+        ctx.arc(0, -70, 15, 0, Math.PI);
+        ctx.fill();
+
+        // Cappello di Babbo Natale
+        ctx.fillStyle = '#dc2626';
+        ctx.beginPath();
+        ctx.moveTo(-17, -86);
+        ctx.lineTo(17, -86);
+        ctx.lineTo(-s.facing * 14, -114);
+        ctx.closePath();
+        ctx.fill();
+
+        ctx.fillStyle = '#fff';
+        ctx.beginPath();
+        ctx.arc(-s.facing * 14, -114, 6, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.restore();
+    }
+};
+
+// ============================================================================
+// GESTIONE TRANSIZIONI TRA FASI E GAME LOOP PRINCIPALE
+// ============================================================================
+function startGame() {
+    AudioFX.init();
+    AudioFX.jingle();
+    document.getElementById('start-modal').style.display = 'none';
+    document.getElementById('end-modal').style.display = 'none';
+
+    GameState.score = 0;
+    GameState.spirit = 3;
+    HOUSES_DATA.forEach(h => h.delivered = false);
+
+    GameState.mode = 'WORKSHOP';
+    Workshop.init();
+}
+
+function resetAndStart() {
+    startGame();
+}
+
+function startSleighPhase() {
+    GameState.mode = 'SLEIGH';
+    SleighMode.init();
+}
+
+function enterHousePhase(houseData) {
+    GameState.mode = 'HOUSE';
+    HouseMode.init(houseData);
+}
+
+function endGame(victory) {
+    GameState.mode = 'END';
+    document.getElementById('parchment-panel').style.display = 'none';
+    document.getElementById('btn-toggle-list').style.display = 'none';
+
+    const modal = document.getElementById('end-modal');
+    modal.style.display = 'flex';
+
+    if (victory) {
+        AudioFX.jingle();
+        document.getElementById('end-emoji').textContent = '🎅🎄🌟';
+        document.getElementById('end-title').textContent = 'Buon Natale! Missione Compiuta!';
+        document.getElementById('end-desc').textContent =
+            'Hai impacchettato tutti i regali nell\'officina degli elfi, guidato la slitta nella notte stellata e consegnato giocattoli e carbone a tutti i bambini senza farti scoprire!';
+    } else {
+        document.getElementById('end-emoji').textContent = '😴🕯️❄️';
+        document.getElementById('end-title').textContent = 'Ti hanno scoperto!';
+        document.getElementById('end-desc').textContent =
+            'Troppi abitanti si sono svegliati e lo Spirito Natalizio si è esaurito. Riprova a muoverti più silenziosamente e usa i nascondigli!';
+    }
+
+    const housesDone = HOUSES_DATA.filter(h => h.delivered).length;
+    document.getElementById('end-stats').innerHTML = `
+        <strong>Riepilogo della Notte</strong>
+        Case completate: ${housesDone} / ${HOUSES_DATA.length} • Punteggio Finale: ${GameState.score} punti
+    `;
+}
+
+function updateSnowAndParticles(dt) {
+    GameState.snowflakes.forEach(f => {
+        f.y += f.speedY;
+        f.x += f.speedX;
+        if (f.y > LOGICAL_H) { f.y = -5; f.x = Math.random() * LOGICAL_W; }
+        if (f.x < 0) f.x = LOGICAL_W;
+        if (f.x > LOGICAL_W) f.x = 0;
+    });
+
+    GameState.particles.forEach(p => {
+        p.x += p.vx;
+        p.y += p.vy;
+        p.vy += 0.08;
+        p.life -= p.decay;
+    });
+    GameState.particles = GameState.particles.filter(p => p.life > 0);
+}
+
+function drawSnowAndParticles() {
+    GameState.snowflakes.forEach(f => {
+        ctx.fillStyle = `rgba(255, 255, 255, ${f.alpha})`;
+        ctx.beginPath();
+        ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+        ctx.fill();
+    });
+
+    GameState.particles.forEach(p => {
+        ctx.fillStyle = p.color;
+        ctx.globalAlpha = Math.max(0, p.life);
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+        ctx.fill();
+    });
+    ctx.globalAlpha = 1;
+}
+
+function gameLoop(timestamp) {
+    if (!GameState.lastTime) GameState.lastTime = timestamp;
+    const dt = Math.min(0.05, (timestamp - GameState.lastTime) / 1000);
+    GameState.lastTime = timestamp;
+
+    ctx.clearRect(0, 0, LOGICAL_W, LOGICAL_H);
+
+    if (GameState.mode === 'WORKSHOP') {
+        Workshop.update(dt);
+        Workshop.draw();
+    } else if (GameState.mode === 'SLEIGH') {
+        SleighMode.update(dt);
+        SleighMode.draw();
+    } else if (GameState.mode === 'HOUSE') {
+        HouseMode.update(dt);
+        HouseMode.draw();
+    } else {
+        // Sfondo animato nella schermata iniziale/finale
+        const bg = ctx.createLinearGradient(0, 0, 0, LOGICAL_H);
+        bg.addColorStop(0, '#081226');
+        bg.addColorStop(1, '#142c57');
+        ctx.fillStyle = bg;
+        ctx.fillRect(0, 0, LOGICAL_W, LOGICAL_H);
+    }
+
+    updateSnowAndParticles(dt);
+    drawSnowAndParticles();
+
+    requestAnimationFrame(gameLoop);
+}
+
+window.onload = () => {
+    requestAnimationFrame(gameLoop);
+};
+</script>
+</body>
+</html>
