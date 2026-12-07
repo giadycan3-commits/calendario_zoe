@@ -1,0 +1,1222 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Il Barbiere di Babbo Natale</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka+One&family=Nunito:wght@600;700;800&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Nunito', sans-serif;
+            overflow: hidden;
+            touch-action: none;
+            user-select: none;
+            -webkit-user-select: none;
+            background: #1a0f0a;
+        }
+        h1, .font-festive {
+            font-family: 'Fredoka One', cursive;
+        }
+        .tool-btn {
+            transition: all 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
+            box-shadow: 0 4px 0 rgba(0,0,0,0.35), 0 6px 12px rgba(0,0,0,0.3);
+        }
+        .tool-btn:active {
+            transform: translateY(3px);
+            box-shadow: 0 1px 0 rgba(0,0,0,0.35);
+        }
+        .tool-btn.active {
+            transform: translateY(-6px) scale(1.06);
+            box-shadow: 0 8px 0 #b45309, 0 12px 20px rgba(251, 191, 36, 0.45);
+            border-color: #fde047;
+            background: linear-gradient(135deg, #fef08a 0%, #f59e0b 100%);
+            color: #451a03;
+        }
+        .wood-panel {
+            background: linear-gradient(180deg, #5c3317 0%, #3e200d 100%);
+            border: 3px solid #8b5a2b;
+            box-shadow: inset 0 2px 4px rgba(255,255,255,0.15), 0 8px 20px rgba(0,0,0,0.6);
+        }
+        @keyframes floatSpeech {
+            0%, 100% { transform: translateY(0px) rotate(-1deg); }
+            50% { transform: translateY(-5px) rotate(1deg); }
+        }
+        .speech-bubble {
+            animation: floatSpeech 2.5s ease-in-out infinite;
+        }
+        canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+            cursor: none;
+        }
+    </style>
+</head>
+<body class="h-screen w-screen flex flex-col justify-between relative text-amber-50">
+
+    <!-- Barra superiore: Titolo, Sfida/Stile e Controlli -->
+    <header class="z-20 px-3 py-2 md:px-6 md:py-3 flex flex-wrap items-center justify-between gap-2 bg-gradient-to-b from-black/80 via-black/50 to-transparent">
+        <div class="flex items-center gap-2">
+            <span class="text-2xl md:text-3xl drop-shadow">🎅</span>
+            <div>
+                <h1 class="text-lg md:text-2xl text-amber-300 tracking-wide drop-shadow-[0_2px_2px_rgba(0,0,0,0.8)]">
+                    Il Barbiere di Babbo Natale
+                </h1>
+                <p class="text-[11px] md:text-xs text-amber-100/80 hidden sm:block">Insapona, accorcia e radi con cura prima della vigilia!</p>
+            </div>
+        </div>
+
+        <!-- Selettore Stile / Sfida -->
+        <div class="flex items-center gap-2 bg-red-950/90 border-2 border-amber-500/60 rounded-2xl px-3 py-1.5 shadow-lg">
+            <label for="styleSelect" class="text-xs md:text-sm font-bold text-amber-200 whitespace-nowrap">🎯 Stile:</label>
+            <select id="styleSelect" class="bg-amber-900/90 text-amber-100 text-xs md:text-sm font-bold rounded-xl px-2 py-1 border border-amber-400/50 focus:outline-none cursor-pointer">
+                <option value="free">🎨 Stile Libero</option>
+                <option value="clean">✨ Rasatura Completa</option>
+                <option value="mustache">🥸 Solo Baffi Regali</option>
+                <option value="goatee">🧔 Pizzetto Hipster</option>
+                <option value="trim">✂️ Barba Corta Ordinata</option>
+            </select>
+            <!-- Barra progresso sfida -->
+            <div id="progressContainer" class="hidden sm:flex items-center gap-1.5 ml-1">
+                <div class="w-20 md:w-28 h-3 bg-black/60 rounded-full overflow-hidden border border-amber-400/40">
+                    <div id="progressBar" class="h-full bg-gradient-to-r from-emerald-400 to-lime-300 transition-all duration-300" style="width: 0%"></div>
+                </div>
+                <span id="progressText" class="text-xs font-extrabold text-emerald-300">0%</span>
+            </div>
+        </div>
+
+        <!-- Pulsanti azione rapida -->
+        <div class="flex items-center gap-2">
+            <button id="audioBtn" title="Attiva/Disattiva Audio" class="tool-btn bg-amber-800 hover:bg-amber-700 border-2 border-amber-400/60 rounded-xl p-2 text-base md:text-lg">
+                🔊
+            </button>
+            <button id="photoBtn" title="Scatta Foto Ricordo" class="tool-btn bg-emerald-700 hover:bg-emerald-600 border-2 border-emerald-300/70 rounded-xl px-3 py-1.5 text-xs md:text-sm font-extrabold flex items-center gap-1 shadow">
+                <span>📸</span> <span class="hidden md:inline">Foto</span>
+            </button>
+            <button id="resetBtn" title="Ricomincia da capo" class="tool-btn bg-red-700 hover:bg-red-600 border-2 border-red-300/70 rounded-xl px-3 py-1.5 text-xs md:text-sm font-extrabold flex items-center gap-1 shadow">
+                <span>🔄</span> <span class="hidden md:inline">Reset</span>
+            </button>
+        </div>
+    </header>
+
+    <!-- Fumetto di Babbo Natale -->
+    <div id="santaSpeech" class="speech-bubble pointer-events-none z-10 absolute top-16 md:top-20 left-1/2 -translate-x-1/2 bg-white text-red-950 font-extrabold text-xs md:text-base px-4 py-2 rounded-2xl shadow-xl border-2 border-red-600 whitespace-nowrap transition-opacity duration-300">
+        Ho ho ho! Metti prima la schiuma da barba! 🧴
+    </div>
+
+    <!-- Area di Gioco Principale (Canvas) -->
+    <main class="relative flex-1 w-full h-full overflow-hidden">
+        <canvas id="gameCanvas"></canvas>
+    </main>
+
+    <!-- Barra inferiore degli Strumenti da Barbiere -->
+    <footer class="z-20 px-3 pb-5 pt-1 md:px-6 md:pb-6 flex justify-center pr-16 sm:pr-20">
+        <div class="wood-panel rounded-3xl px-2 py-2 md:px-5 md:py-2.5 flex items-center justify-center gap-1 sm:gap-3 md:gap-4 max-w-full overflow-x-auto">
+            
+            <!-- Strumento 1: Pennello & Schiuma -->
+            <button data-tool="foam" class="tool-btn active flex flex-col items-center justify-center bg-amber-900/90 border-2 border-amber-500/60 rounded-2xl px-2 py-1.5 md:px-4 md:py-2 min-w-[56px] sm:min-w-[68px] md:min-w-[86px]">
+                <span class="text-lg md:text-2xl">🖌️</span>
+                <span class="text-[10px] md:text-xs font-extrabold mt-0.5">Schiuma</span>
+            </button>
+
+            <!-- Strumento 2: Rasoio -->
+            <button data-tool="razor" class="tool-btn flex flex-col items-center justify-center bg-amber-900/90 border-2 border-amber-500/60 rounded-2xl px-2 py-1.5 md:px-4 md:py-2 min-w-[56px] sm:min-w-[68px] md:min-w-[86px]">
+                <span class="text-lg md:text-2xl">🪒</span>
+                <span class="text-[10px] md:text-xs font-extrabold mt-0.5">Rasoio</span>
+            </button>
+
+            <!-- Strumento 3: Forbici / Regolabarba -->
+            <button data-tool="scissors" class="tool-btn flex flex-col items-center justify-center bg-amber-900/90 border-2 border-amber-500/60 rounded-2xl px-2 py-1.5 md:px-4 md:py-2 min-w-[56px] sm:min-w-[68px] md:min-w-[86px]">
+                <span class="text-lg md:text-2xl">✂️</span>
+                <span class="text-[10px] md:text-xs font-extrabold mt-0.5">Forbici</span>
+            </button>
+
+            <!-- Strumento 4: Tovagliolo Caldo & Dopobarba -->
+            <button data-tool="towel" class="tool-btn flex flex-col items-center justify-center bg-amber-900/90 border-2 border-amber-500/60 rounded-2xl px-2 py-1.5 md:px-4 md:py-2 min-w-[56px] sm:min-w-[68px] md:min-w-[86px]">
+                <span class="text-lg md:text-2xl">🧖‍♂️</span>
+                <span class="text-[10px] md:text-xs font-extrabold mt-0.5">Panno</span>
+            </button>
+
+            <!-- Strumento 5: Spray Ricrescita Magica -->
+            <button data-tool="spray" class="tool-btn flex flex-col items-center justify-center bg-amber-900/90 border-2 border-amber-500/60 rounded-2xl px-2 py-1.5 md:px-4 md:py-2 min-w-[56px] sm:min-w-[68px] md:min-w-[86px]">
+                <span class="text-lg md:text-2xl">✨</span>
+                <span class="text-[10px] md:text-xs font-extrabold mt-0.5">Ricresci</span>
+            </button>
+
+        </div>
+    </footer>
+
+    <!-- Modale Foto Ricordo / Valutazione Finale -->
+    <div id="photoModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/80 backdrop-blur-sm p-4">
+        <div class="bg-gradient-to-b from-red-900 to-red-950 border-4 border-amber-400 rounded-3xl max-w-md w-full p-5 text-center shadow-2xl relative">
+            <div class="text-3xl mb-1">🎄📸🎄</div>
+            <h2 class="font-festive text-2xl text-amber-300 mb-1">Che Capolavoro Natalizio!</h2>
+            <p id="modalEvaluation" class="text-sm text-amber-100 mb-3 font-bold">Babbo Natale è pronto per consegnare i regali!</p>
+            
+            <div class="bg-amber-100 p-2.5 rounded-2xl shadow-inner mb-4 transform -rotate-1">
+                <img id="snapshotImg" src="" alt="Foto di Babbo Natale" class="w-full h-56 object-cover rounded-xl border-2 border-amber-800/30">
+                <p class="text-red-950 font-festive text-sm mt-1.5">Salone da Barba del Polo Nord • 2026</p>
+            </div>
+
+            <div class="flex justify-center gap-3">
+                <button id="closeModalBtn" class="tool-btn bg-amber-500 hover:bg-amber-400 text-red-950 font-extrabold px-5 py-2.5 rounded-2xl border-2 border-amber-200">
+                    Continua a Giocare
+                </button>
+                <button id="modalResetBtn" class="tool-btn bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold px-5 py-2.5 rounded-2xl border-2 border-emerald-300">
+                    Nuova Barba 🔄
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        /**
+         * IL BARBIERE DI BABBO NATALE
+         * Simulazione interattiva di rasatura e styling natalizio su Canvas HTML5
+         */
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+
+        // Stato globale del gioco
+        const state = {
+            tool: 'foam', // 'foam', 'razor', 'scissors', 'towel', 'spray'
+            styleTarget: 'free', // 'free', 'clean', 'mustache', 'goatee', 'trim'
+            pointer: { x: 0, y: 0, isDown: false, active: false, vx: 0, vy: 0 },
+            audioEnabled: true,
+            expression: 'happy', // 'happy', 'ouch', 'laugh', 'sparkle'
+            expressionTimer: 0,
+            speechTimer: 0,
+            time: 0,
+            faceScale: 1,
+            faceCenter: { x: 0, y: 0 },
+            hairs: [],
+            foamBlobs: [],
+            particles: [],
+            nicks: [], // Piccoli taglietti con cerotto se si rade senza schiuma
+            snowflakes: [],
+            lights: [],
+            fireParticles: [],
+            lastSoundTime: 0
+        };
+
+        // Sistema Audio Sintetizzato (Web Audio API)
+        let audioCtx = null;
+        function initAudio() {
+            if (!audioCtx) {
+                audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            }
+            if (audioCtx.state === 'suspended') {
+                audioCtx.resume();
+            }
+        }
+
+        function playSound(type) {
+            if (!state.audioEnabled) return;
+            const now = performance.now();
+            if (type !== 'ouch' && type !== 'bell' && now - state.lastSoundTime < 75) return;
+            state.lastSoundTime = now;
+
+            try {
+                initAudio();
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                const t = audioCtx.currentTime;
+
+                if (type === 'foam') {
+                    // Suono soffice spumoso
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(320 + Math.random() * 180, t);
+                    osc.frequency.exponentialRampToValueAtTime(600, t + 0.08);
+                    gain.gain.setValueAtTime(0.06, t);
+                    gain.gain.exponentialRampToValueAtTime(0.001, t + 0.09);
+                    osc.connect(gain);
+                    gain.connect(audioCtx.destination);
+                    osc.start(t);
+                    osc.stop(t + 0.09);
+                } else if (type === 'razor') {
+                    // Suono rasatura leggera
+                    osc.type = 'sawtooth';
+                    osc.frequency.setValueAtTime(140 + Math.random() * 40, t);
+                    osc.frequency.linearRampToValueAtTime(90, t + 0.07);
+                    gain.gain.setValueAtTime(0.05, t);
+                    gain.gain.exponentialRampToValueAtTime(0.001, t + 0.08);
+                    osc.connect(gain);
+                    gain.connect(audioCtx.destination);
+                    osc.start(t);
+                    osc.stop(t + 0.08);
+                } else if (type === 'scissors') {
+                    // Clic metallico forbici
+                    osc.type = 'triangle';
+                    osc.frequency.setValueAtTime(1200, t);
+                    osc.frequency.exponentialRampToValueAtTime(450, t + 0.05);
+                    gain.gain.setValueAtTime(0.08, t);
+                    gain.gain.exponentialRampToValueAtTime(0.001, t + 0.06);
+                    osc.connect(gain);
+                    gain.connect(audioCtx.destination);
+                    osc.start(t);
+                    osc.stop(t + 0.06);
+                } else if (type === 'spray') {
+                    // Scintillio magico
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(700 + Math.random() * 500, t);
+                    osc.frequency.exponentialRampToValueAtTime(1400, t + 0.12);
+                    gain.gain.setValueAtTime(0.05, t);
+                    gain.gain.exponentialRampToValueAtTime(0.001, t + 0.13);
+                    osc.connect(gain);
+                    gain.connect(audioCtx.destination);
+                    osc.start(t);
+                    osc.stop(t + 0.13);
+                } else if (type === 'ouch') {
+                    // Effetto buffo quando manca la schiuma
+                    osc.type = 'square';
+                    osc.frequency.setValueAtTime(380, t);
+                    osc.frequency.exponentialRampToValueAtTime(150, t + 0.22);
+                    gain.gain.setValueAtTime(0.09, t);
+                    gain.gain.exponentialRampToValueAtTime(0.001, t + 0.24);
+                    osc.connect(gain);
+                    gain.connect(audioCtx.destination);
+                    osc.start(t);
+                    osc.stop(t + 0.24);
+                } else if (type === 'bell') {
+                    // Campanellino natalizio
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(1046.5, t); // Do6
+                    gain.gain.setValueAtTime(0.12, t);
+                    gain.gain.exponentialRampToValueAtTime(0.001, t + 0.45);
+                    osc.connect(gain);
+                    gain.connect(audioCtx.destination);
+                    osc.start(t);
+                    osc.stop(t + 0.45);
+                }
+            } catch (e) {
+                // Ignora errori audio se bloccato dal browser
+            }
+        }
+
+        // Aggiorna fumetto di Babbo Natale
+        const speechEl = document.getElementById('santaSpeech');
+        function setSantaSpeech(text, expr = 'happy', duration = 2600) {
+            speechEl.textContent = text;
+            speechEl.style.opacity = '1';
+            state.expression = expr;
+            state.expressionTimer = duration;
+            state.speechTimer = duration;
+        }
+
+        // Genera la folta barba e i baffi in coordinate normalizzate rispetto al centro del viso
+        function generateBeard() {
+            state.hairs = [];
+            state.foamBlobs = [];
+            state.nicks = [];
+
+            // 1. Barba principale (guance, mascella, mento folto)
+            for (let i = 0; i < 420; i++) {
+                // Angolo da sinistra (-0.15 PI) a destra (1.15 PI) intorno alla parte bassa del viso
+                const t = Math.random();
+                const angle = Math.PI * (0.05 + t * 0.9);
+                const layer = Math.random(); // 0 = vicino al viso, 1 = bordo esterno della barba
+
+                const baseRx = 0.62 + layer * 0.34;
+                const baseRy = 0.58 + layer * 0.52;
+
+                const nx = Math.cos(angle) * baseRx + (Math.random() - 0.5) * 0.08;
+                const ny = 0.08 + Math.sin(angle) * baseRy + (Math.random() - 0.5) * 0.08;
+
+                // Evita di coprire la bocca centrale
+                if (Math.abs(nx) < 0.22 && ny > 0.14 && ny < 0.34) continue;
+
+                // Determina la zona per le sfide di stile
+                let zone = 'beard'; // 'beard', 'goatee', 'mustache'
+                if (Math.abs(nx) < 0.28 && ny >= 0.30 && ny <= 0.72) {
+                    zone = 'goatee';
+                }
+
+                state.hairs.push({
+                    nx,
+                    ny,
+                    length: 1.0, // 1.0 = folta, 0.45 = corta, 0 = rasata
+                    curl: (Math.random() - 0.5) * 0.35,
+                    size: 16 + layer * 14 + Math.random() * 6,
+                    shade: Math.random() > 0.35 ? '#ffffff' : '#f1f5f9',
+                    zone
+                });
+            }
+
+            // 2. Baffi folti sotto il naso
+            for (let side of [-1, 1]) {
+                for (let i = 0; i < 55; i++) {
+                    const progress = i / 55; // 0 = centro sotto naso, 1 = punta esterna baffo
+                    const nx = side * (0.05 + progress * 0.44) + (Math.random() - 0.5) * 0.05;
+                    const ny = 0.11 + Math.sin(progress * Math.PI * 0.65) * 0.11 + (Math.random() - 0.5) * 0.05;
+
+                    state.hairs.push({
+                        nx,
+                        ny,
+                        length: 1.0,
+                        curl: side * 0.25,
+                        size: 15 + (1 - Math.abs(progress - 0.4)) * 10,
+                        shade: '#ffffff',
+                        zone: 'mustache'
+                    });
+                }
+            }
+        }
+
+        // Inizializza elementi ambientali (neve, luci, scintille camino)
+        function initEnvironment() {
+            state.snowflakes = Array.from({ length: 45 }, () => ({
+                x: Math.random(),
+                y: Math.random(),
+                r: 1.5 + Math.random() * 3,
+                speed: 0.0008 + Math.random() * 0.0015,
+                drift: Math.random() * Math.PI * 2
+            }));
+
+            const lightColors = ['#ef4444', '#facc15', '#22c55e', '#3b82f6', '#f472b6'];
+            state.lights = Array.from({ length: 24 }, (_, i) => ({
+                x: (i + 0.5) / 24,
+                color: lightColors[i % lightColors.length],
+                phase: i * 0.7
+            }));
+        }
+
+        // Ridimensionamento responsivo del Canvas
+        function resizeCanvas() {
+            const rect = canvas.parentElement.getBoundingClientRect();
+            const dpr = Math.min(window.devicePixelRatio || 1, 2);
+            canvas.width = rect.width * dpr;
+            canvas.height = rect.height * dpr;
+            ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+            const w = rect.width;
+            const h = rect.height;
+            state.faceCenter.x = w * 0.5;
+            state.faceCenter.y = h * 0.43;
+            state.faceScale = Math.min(w * 0.34, h * 0.31, 210);
+        }
+
+        window.addEventListener('resize', resizeCanvas);
+
+        // Calcola progresso della sfida scelta
+        function updateStyleProgress() {
+            const container = document.getElementById('progressContainer');
+            const bar = document.getElementById('progressBar');
+            const text = document.getElementById('progressText');
+
+            if (state.styleTarget === 'free') {
+                container.classList.add('hidden');
+                return;
+            }
+            container.classList.remove('hidden');
+
+            let score = 0;
+            let total = state.hairs.length;
+
+            state.hairs.forEach(h => {
+                if (state.styleTarget === 'clean') {
+                    // Tutto rasato a zero
+                    if (h.length === 0) score++;
+                } else if (state.styleTarget === 'mustache') {
+                    // Baffi intatti, resto rasato
+                    if (h.zone === 'mustache' && h.length >= 0.4) score++;
+                    else if (h.zone !== 'mustache' && h.length === 0) score++;
+                } else if (state.styleTarget === 'goatee') {
+                    // Pizzetto e baffi intatti, guance rasate
+                    if ((h.zone === 'goatee' || h.zone === 'mustache') && h.length >= 0.4) score++;
+                    else if (h.zone === 'beard' && h.length === 0) score++;
+                } else if (state.styleTarget === 'trim') {
+                    // Tutta la barba accorciata ordinatamente
+                    if (h.length > 0 && h.length <= 0.6) score++;
+                }
+            });
+
+            // Penalità leggera se c'è ancora molta schiuma
+            const foamPenalty = Math.min(15, Math.floor(state.foamBlobs.length / 8));
+            const pct = Math.max(0, Math.min(100, Math.round((score / total) * 100) - foamPenalty));
+
+            bar.style.width = pct + '%';
+            text.textContent = pct + '%';
+
+            if (pct >= 92 && state.speechTimer <= 0) {
+                setSantaSpeech('🎄 Fantastico! Stile completato alla perfezione! Ho ho ho!', 'laugh', 3500);
+                playSound('bell');
+            }
+        }
+
+        // Logica di interazione degli strumenti sulla barba
+        function applyToolAt(px, py) {
+            const cx = state.faceCenter.x;
+            const cy = state.faceCenter.y;
+            const s = state.faceScale;
+
+            // Coordinate normalizzate rispetto al volto di Babbo Natale
+            const nx = (px - cx) / s;
+            const ny = (py - cy) / s;
+
+            // Area valida attorno al viso/barba
+            const distFromFace = Math.hypot(nx, ny - 0.25);
+            if (distFromFace > 1.25) return;
+
+            const brushRadius = 0.16;
+
+            if (state.tool === 'foam') {
+                // Applica soffice schiuma da barba
+                if (ny > -0.05 && distFromFace < 1.05) {
+                    const tooClose = state.foamBlobs.some(b => Math.hypot(b.nx - nx, b.ny - ny) < 0.055);
+                    if (!tooClose && state.foamBlobs.length < 260) {
+                        state.foamBlobs.push({
+                            nx: nx + (Math.random() - 0.5) * 0.05,
+                            ny: ny + (Math.random() - 0.5) * 0.05,
+                            r: 0.08 + Math.random() * 0.05
+                        });
+                        playSound('foam');
+                        spawnParticles(px, py, '#ffffff', 3, 'bubble');
+                    }
+                }
+            } else if (state.tool === 'razor') {
+                // Rade peli e schiuma
+                let shavedAny = false;
+                let hadFoam = false;
+
+                // Controlla se c'è schiuma nella zona
+                for (let i = state.foamBlobs.length - 1; i >= 0; i--) {
+                    const b = state.foamBlobs[i];
+                    if (Math.hypot(b.nx - nx, b.ny - ny) < brushRadius + 0.04) {
+                        state.foamBlobs.splice(i, 1);
+                        hadFoam = true;
+                    }
+                }
+
+                // Rade i peli nel raggio
+                state.hairs.forEach(h => {
+                    if (h.length > 0 && Math.hypot(h.nx - nx, h.ny - ny) < brushRadius) {
+                        h.length = 0;
+                        shavedAny = true;
+                        spawnParticles(cx + h.nx * s, cy + h.ny * s, '#ffffff', 2, 'hair');
+                    }
+                });
+
+                if (shavedAny) {
+                    playSound('razor');
+                    if (hadFoam) {
+                        if (state.speechTimer <= 0) {
+                            const phrases = [
+                                'Ho ho ho! Che rasatura vellutata!',
+                                'Mmm, fresca e morbida! Bravo barbiere!',
+                                'Ottimo lavoro con la schiuma!'
+                            ];
+                            setSantaSpeech(phrases[Math.floor(Math.random() * phrases.length)], 'laugh', 2200);
+                        }
+                    } else {
+                        // Rasatura a secco senza schiuma!
+                        playSound('ouch');
+                        setSantaSpeech('Ahi ahi! Metti prima la schiuma da barba! 🧴', 'ouch', 2500);
+                        if (state.nicks.length < 5 && Math.random() < 0.35) {
+                            state.nicks.push({ nx, ny, timer: 600 });
+                        }
+                    }
+                } else if (hadFoam) {
+                    playSound('razor');
+                }
+            } else if (state.tool === 'scissors') {
+                // Accorcia la barba senza raderla completamente
+                let trimmed = false;
+                state.hairs.forEach(h => {
+                    if (h.length > 0.45 && Math.hypot(h.nx - nx, h.ny - ny) < brushRadius) {
+                        h.length = 0.45;
+                        trimmed = true;
+                        spawnParticles(cx + h.nx * s, cy + h.ny * s, '#f8fafc', 2, 'hair');
+                    }
+                });
+                if (trimmed) {
+                    playSound('scissors');
+                    if (state.speechTimer <= 0) {
+                        setSantaSpeech('Zac zac! Che taglio elegante! ✂️', 'happy', 2000);
+                    }
+                }
+            } else if (state.tool === 'towel') {
+                // Pulisce schiuma residua, cura i cerotti e lascia brillantini natalizi
+                let cleaned = false;
+                for (let i = state.foamBlobs.length - 1; i >= 0; i--) {
+                    const b = state.foamBlobs[i];
+                    if (Math.hypot(b.nx - nx, b.ny - ny) < brushRadius + 0.05) {
+                        state.foamBlobs.splice(i, 1);
+                        cleaned = true;
+                    }
+                }
+                for (let i = state.nicks.length - 1; i >= 0; i--) {
+                    const n = state.nicks[i];
+                    if (Math.hypot(n.nx - nx, n.ny - ny) < brushRadius + 0.08) {
+                        state.nicks.splice(i, 1);
+                        cleaned = true;
+                    }
+                }
+                if (cleaned || Math.random() < 0.25) {
+                    playSound('foam');
+                    spawnParticles(px, py, '#fde047', 2, 'sparkle');
+                    if (cleaned && state.speechTimer <= 0) {
+                        setSantaSpeech('Che profumo di pino e cannella! ✨', 'sparkle', 2200);
+                    }
+                }
+            } else if (state.tool === 'spray') {
+                // Ricrescita magica della barba
+                let regrew = false;
+                state.hairs.forEach(h => {
+                    if (h.length < 1.0 && Math.hypot(h.nx - nx, h.ny - ny) < brushRadius + 0.04) {
+                        h.length = Math.min(1.0, h.length + 0.55);
+                        regrew = true;
+                    }
+                });
+                if (regrew) {
+                    playSound('spray');
+                    spawnParticles(px, py, '#34d399', 4, 'sparkle');
+                    if (state.speechTimer <= 0) {
+                        setSantaSpeech('Magia del Polo Nord! La barba ricresce! ✨', 'laugh', 2200);
+                    }
+                }
+            }
+
+            updateStyleProgress();
+        }
+
+        function spawnParticles(x, y, color, count, kind) {
+            for (let i = 0; i < count; i++) {
+                state.particles.push({
+                    x,
+                    y,
+                    vx: (Math.random() - 0.5) * 3.5,
+                    vy: kind === 'hair' ? (1 + Math.random() * 2.5) : (-1 - Math.random() * 2),
+                    r: kind === 'sparkle' ? 3 + Math.random() * 3 : 2.5 + Math.random() * 3,
+                    color,
+                    alpha: 1,
+                    kind
+                });
+            }
+        }
+
+        // Disegna lo sfondo natalizio caldo (camino, albero di Natale, ghirlande, neve)
+        function drawBackground(w, h) {
+            // Parete calda in legno scuro
+            const wallGrad = ctx.createRadialGradient(w * 0.5, h * 0.45, 50, w * 0.5, h * 0.5, Math.max(w, h) * 0.8);
+            wallGrad.addColorStop(0, '#5c2c16');
+            wallGrad.addColorStop(0.55, '#3b190b');
+            wallGrad.addColorStop(1, '#1c0a04');
+            ctx.fillStyle = wallGrad;
+            ctx.fillRect(0, 0, w, h);
+
+            // Doghe verticali del legno sullo sfondo
+            ctx.strokeStyle = 'rgba(0, 0, 0, 0.22)';
+            ctx.lineWidth = 2;
+            const plankW = Math.max(60, w / 14);
+            for (let x = 0; x < w; x += plankW) {
+                ctx.beginPath();
+                ctx.moveTo(x, 0);
+                ctx.lineTo(x, h);
+                ctx.stroke();
+            }
+
+            // Camino acceso a sinistra (visibile soprattutto su schermi medi/grandi)
+            const fireX = w * 0.14;
+            const fireY = h * 0.58;
+            const fireW = Math.min(180, w * 0.22);
+            const fireH = Math.min(200, h * 0.32);
+
+            // Bagliore del fuoco
+            const glow = ctx.createRadialGradient(fireX, fireY, 10, fireX, fireY, fireW * 1.4);
+            glow.addColorStop(0, 'rgba(251, 146, 60, 0.45)');
+            glow.addColorStop(1, 'rgba(251, 146, 60, 0)');
+            ctx.fillStyle = glow;
+            ctx.fillRect(0, fireY - fireH, fireW * 2.5, fireH * 2);
+
+            // Struttura mattoni camino
+            ctx.fillStyle = '#451a03';
+            ctx.beginPath();
+            ctx.roundRect(fireX - fireW * 0.5, fireY - fireH * 0.5, fireW, fireH, 12);
+            ctx.fill();
+            ctx.strokeStyle = '#78350f';
+            ctx.lineWidth = 4;
+            ctx.stroke();
+
+            // Bocca del camino e fiamme animate
+            ctx.fillStyle = '#1c0a00';
+            ctx.beginPath();
+            ctx.roundRect(fireX - fireW * 0.34, fireY - fireH * 0.25, fireW * 0.68, fireH * 0.72, [40, 40, 4, 4]);
+            ctx.fill();
+
+            const flicker = Math.sin(state.time * 0.15) * 6;
+            ctx.fillStyle = '#f97316';
+            ctx.beginPath();
+            ctx.moveTo(fireX - fireW * 0.22, fireY + fireH * 0.44);
+            ctx.quadraticCurveTo(fireX - 10, fireY - 10 + flicker, fireX, fireY - fireH * 0.1 + flicker);
+            ctx.quadraticCurveTo(fireX + 10, fireY - 10 - flicker, fireX + fireW * 0.22, fireY + fireH * 0.44);
+            ctx.fill();
+
+            ctx.fillStyle = '#fde047';
+            ctx.beginPath();
+            ctx.moveTo(fireX - fireW * 0.12, fireY + fireH * 0.44);
+            ctx.quadraticCurveTo(fireX, fireY + 10 - flicker, fireX + fireW * 0.12, fireY + fireH * 0.44);
+            ctx.fill();
+
+            // Albero di Natale decorato a destra
+            const treeX = w * 0.86;
+            const treeY = h * 0.62;
+            const treeScale = Math.min(w * 0.16, h * 0.25, 135);
+
+            // Chioma a 3 triangoli morbidi
+            for (let tier = 0; tier < 3; tier++) {
+                const ty = treeY - tier * treeScale * 0.55;
+                const tw = treeScale * (1.15 - tier * 0.25);
+                const th = treeScale * 0.85;
+                ctx.fillStyle = tier % 2 === 0 ? '#14532d' : '#166534';
+                ctx.beginPath();
+                ctx.moveTo(treeX, ty - th);
+                ctx.lineTo(treeX - tw, ty + th * 0.2);
+                ctx.lineTo(treeX + tw, ty + th * 0.2);
+                ctx.closePath();
+                ctx.fill();
+            }
+
+            // Stella dorata sull'albero
+            ctx.fillStyle = '#facc15';
+            ctx.beginPath();
+            ctx.arc(treeX, treeY - treeScale * 1.98, 12, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Palline colorate sull'albero
+            const ornaments = [
+                { dx: -0.35, dy: -0.1, c: '#ef4444' },
+                { dx: 0.3, dy: 0.02, c: '#facc15' },
+                { dx: -0.2, dy: -0.65, c: '#38bdf8' },
+                { dx: 0.22, dy: -0.75, c: '#f472b6' },
+                { dx: 0, dy: -1.3, c: '#ef4444' }
+            ];
+            ornaments.forEach((o, idx) => {
+                const pulse = 0.7 + 0.3 * Math.sin(state.time * 0.08 + idx);
+                ctx.fillStyle = o.c;
+                ctx.globalAlpha = pulse;
+                ctx.beginPath();
+                ctx.arc(treeX + o.dx * treeScale, treeY + o.dy * treeScale, 7, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.globalAlpha = 1;
+            });
+
+            // Filo di lucine natalizie in alto
+            ctx.strokeStyle = '#064e3b';
+            ctx.lineWidth = 3;
+            ctx.beginPath();
+            ctx.moveTo(0, h * 0.08);
+            ctx.quadraticCurveTo(w * 0.5, h * 0.16, w, h * 0.08);
+            ctx.stroke();
+
+            state.lights.forEach(l => {
+                const lx = l.x * w;
+                const ly = h * 0.08 + Math.sin(l.x * Math.PI) * (h * 0.04);
+                const glowAlpha = 0.55 + 0.45 * Math.sin(state.time * 0.07 + l.phase);
+                ctx.save();
+                ctx.fillStyle = l.color;
+                ctx.shadowColor = l.color;
+                ctx.shadowBlur = 12 * glowAlpha;
+                ctx.globalAlpha = glowAlpha;
+                ctx.beginPath();
+                ctx.arc(lx, ly + 5, 5.5, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.restore();
+            });
+
+            // Neve leggera sullo sfondo
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.35)';
+            state.snowflakes.forEach(f => {
+                f.y += f.speed;
+                if (f.y > 1) f.y = 0;
+                const sx = (f.x + Math.sin(state.time * 0.02 + f.drift) * 0.015) * w;
+                const sy = f.y * h;
+                ctx.beginPath();
+                ctx.arc(sx, sy, f.r, 0, Math.PI * 2);
+                ctx.fill();
+            });
+        }
+
+        // Disegna Babbo Natale, la mantellina da barbiere, il viso, la barba e la schiuma
+        function drawSanta(w, h) {
+            const cx = state.faceCenter.x;
+            const cy = state.faceCenter.y;
+            const s = state.faceScale;
+
+            ctx.save();
+
+            // 1. Spalle e Mantellina a righe bianco-blu da Barbiere
+            const capeTopY = cy + s * 0.55;
+            const capeBottomY = h + 20;
+            const capeTopW = s * 0.95;
+            const capeBottomW = Math.min(w * 0.48, s * 1.95);
+
+            ctx.save();
+            ctx.beginPath();
+            ctx.moveTo(cx - capeTopW, capeTopY);
+            ctx.quadraticCurveTo(cx, capeTopY - s * 0.1, cx + capeTopW, capeTopY);
+            ctx.lineTo(cx + capeBottomW, capeBottomY);
+            ctx.lineTo(cx - capeBottomW, capeBottomY);
+            ctx.closePath();
+            ctx.clip();
+
+            // Sfondo mantellina
+            ctx.fillStyle = '#f8fafc';
+            ctx.fillRect(cx - capeBottomW, capeTopY - 30, capeBottomW * 2, capeBottomY - capeTopY + 50);
+
+            // Righe verticali blu classico da barbiere
+            ctx.fillStyle = '#1e3a8a';
+            const stripeCount = 19;
+            for (let i = -stripeCount; i <= stripeCount; i += 2) {
+                const topX = cx + (i / stripeCount) * capeTopW;
+                const botX = cx + (i / stripeCount) * capeBottomW;
+                const nextTopX = cx + ((i + 0.85) / stripeCount) * capeTopW;
+                const nextBotX = cx + ((i + 0.85) / stripeCount) * capeBottomW;
+
+                ctx.beginPath();
+                ctx.moveTo(topX, capeTopY - 20);
+                ctx.lineTo(nextTopX, capeTopY - 20);
+                ctx.lineTo(nextBotX, capeBottomY);
+                ctx.lineTo(botX, capeBottomY);
+                ctx.closePath();
+                ctx.fill();
+            }
+
+            // Ombreggiatura pieghe della mantellina
+            const capeShade = ctx.createLinearGradient(cx - capeBottomW, 0, cx + capeBottomW, 0);
+            capeShade.addColorStop(0, 'rgba(0,0,0,0.35)');
+            capeShade.addColorStop(0.5, 'rgba(255,255,255,0.1)');
+            capeShade.addColorStop(1, 'rgba(0,0,0,0.35)');
+            ctx.fillStyle = capeShade;
+            ctx.fillRect(cx - capeBottomW, capeTopY - 30, capeBottomW * 2, capeBottomY - capeTopY + 50);
+            ctx.restore();
+
+            // Colletto bianco della mantellina
+            ctx.strokeStyle = '#ffffff';
+            ctx.lineWidth = s * 0.11;
+            ctx.lineCap = 'round';
+            ctx.beginPath();
+            ctx.arc(cx, cy + s * 0.35, s * 0.68, Math.PI * 0.18, Math.PI * 0.82);
+            ctx.stroke();
+
+            // 2. Orecchie
+            ctx.fillStyle = '#f5b895';
+            ctx.beginPath();
+            ctx.ellipse(cx - s * 0.66, cy - s * 0.02, s * 0.12, s * 0.18, -0.1, 0, Math.PI * 2);
+            ctx.ellipse(cx + s * 0.66, cy - s * 0.02, s * 0.12, s * 0.18, 0.1, 0, Math.PI * 2);
+            ctx.fill();
+
+            // 3. Viso di Babbo Natale (pelle rosea e calda)
+            const faceGrad = ctx.createRadialGradient(cx, cy - s * 0.1, s * 0.1, cx, cy + s * 0.1, s * 0.78);
+            faceGrad.addColorStop(0, '#ffd4b8');
+            faceGrad.addColorStop(0.75, '#f6b38e');
+            faceGrad.addColorStop(1, '#e0916c');
+            ctx.fillStyle = faceGrad;
+            ctx.beginPath();
+            ctx.ellipse(cx, cy + s * 0.05, s * 0.64, s * 0.74, 0, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Guance rubiconde
+            ctx.fillStyle = 'rgba(239, 68, 68, 0.28)';
+            ctx.beginPath();
+            ctx.ellipse(cx - s * 0.34, cy + s * 0.06, s * 0.15, s * 0.1, 0, 0, Math.PI * 2);
+            ctx.ellipse(cx + s * 0.34, cy + s * 0.06, s * 0.15, s * 0.1, 0, 0, Math.PI * 2);
+            ctx.fill();
+
+            // 4. Bocca espressiva (cambia in base allo stato d'animo)
+            const mouthY = cy + s * 0.29;
+            if (state.expression === 'ouch') {
+                // Bocca sorpresa/smorfia buffa
+                ctx.fillStyle = '#7f1d1d';
+                ctx.beginPath();
+                ctx.ellipse(cx, mouthY + s * 0.02, s * 0.09, s * 0.11, 0, 0, Math.PI * 2);
+                ctx.fill();
+            } else {
+                // Sorriso allegro / risata "Ho ho ho!"
+                const openAmount = state.expression === 'laugh' ? 0.15 : 0.10;
+                ctx.fillStyle = '#991b1b';
+                ctx.beginPath();
+                ctx.arc(cx, mouthY - s * 0.02, s * 0.18, 0.1 * Math.PI, 0.9 * Math.PI);
+                ctx.fill();
+
+                // Lingua
+                ctx.fillStyle = '#f87171';
+                ctx.beginPath();
+                ctx.arc(cx, mouthY + s * openAmount * 0.5, s * 0.09, 0, Math.PI);
+                ctx.fill();
+            }
+
+            // 5. Eventuali cerotti (se si è rasato senza schiuma)
+            state.nicks.forEach(n => {
+                const bx = cx + n.nx * s;
+                const by = cy + n.ny * s;
+                ctx.save();
+                ctx.translate(bx, by);
+                ctx.rotate(-0.3);
+                ctx.fillStyle = '#fde68a';
+                ctx.strokeStyle = '#d97706';
+                ctx.lineWidth = 1.5;
+                ctx.beginPath();
+                ctx.roundRect(-12, -5, 24, 10, 4);
+                ctx.fill();
+                ctx.stroke();
+                ctx.restore();
+            });
+
+            // 6. Barba e Baffi (disegnati dal basso verso l'alto per volume 3D)
+            const sortedHairs = [...state.hairs].sort((a, b) => a.ny - b.ny);
+            sortedHairs.forEach(h => {
+                if (h.length <= 0) return;
+                const hx = cx + h.nx * s;
+                const hy = cy + h.ny * s;
+                const r = (h.size / 100) * s * h.length;
+
+                // Ombra leggera sotto il ricciolo di barba
+                ctx.fillStyle = 'rgba(148, 163, 184, 0.35)';
+                ctx.beginPath();
+                ctx.arc(hx, hy + r * 0.22, r, 0, Math.PI * 2);
+                ctx.fill();
+
+                // Ricciolo bianco soffice
+                ctx.fillStyle = h.shade;
+                ctx.beginPath();
+                ctx.arc(hx, hy, r, 0, Math.PI * 2);
+                ctx.fill();
+            });
+
+            // 7. Schiuma da barba sopra la barba/pelle
+            state.foamBlobs.forEach(b => {
+                const fx = cx + b.nx * s;
+                const fy = cy + b.ny * s;
+                const fr = b.r * s;
+
+                ctx.fillStyle = 'rgba(226, 232, 240, 0.7)';
+                ctx.beginPath();
+                ctx.arc(fx + 2, fy + 3, fr, 0, Math.PI * 2);
+                ctx.fill();
+
+                ctx.fillStyle = '#ffffff';
+                ctx.beginPath();
+                ctx.arc(fx, fy, fr, 0, Math.PI * 2);
+                ctx.fill();
+            });
+
+            // 8. Naso rosso simpatico di Babbo Natale
+            const noseGrad = ctx.createRadialGradient(cx - s * 0.03, cy + s * 0.05, 2, cx, cy + s * 0.08, s * 0.14);
+            noseGrad.addColorStop(0, '#fca5a5');
+            noseGrad.addColorStop(0.5, '#ef4444');
+            noseGrad.addColorStop(1, '#b91c1c');
+            ctx.fillStyle = noseGrad;
+            ctx.beginPath();
+            ctx.ellipse(cx, cy + s * 0.08, s * 0.13, s * 0.10, 0, 0, Math.PI * 2);
+            ctx.fill();
+
+            // 9. Occhi espressivi che seguono il cursore/dito
+            const lookDx = Math.max(-1, Math.min(1, (state.pointer.x - cx) / (s * 2)));
+            const lookDy = Math.max(-1, Math.min(1, (state.pointer.y - cy) / (s * 2)));
+
+            [-1, 1].forEach(side => {
+                const ex = cx + side * s * 0.24;
+                const ey = cy - s * 0.11;
+
+                // Sopracciglia folte bianche
+                ctx.fillStyle = '#ffffff';
+                ctx.beginPath();
+                const browTilt = state.expression === 'ouch' ? side * 0.25 : -side * 0.12;
+                ctx.ellipse(ex, ey - s * 0.13, s * 0.13, s * 0.045, browTilt, 0, Math.PI * 2);
+                ctx.fill();
+
+                if (state.expression === 'laugh' || state.expression === 'sparkle') {
+                    // Occhi chiusi felici ad arco
+                    ctx.strokeStyle = '#3f2e21';
+                    ctx.lineWidth = 3.5;
+                    ctx.lineCap = 'round';
+                    ctx.beginPath();
+                    ctx.arc(ex, ey + s * 0.02, s * 0.075, Math.PI * 1.15, Math.PI * 1.85);
+                    ctx.stroke();
+                } else {
+                    // Occhio aperto con pupilla mobile
+                    ctx.fillStyle = '#ffffff';
+                    ctx.beginPath();
+                    ctx.arc(ex, ey, s * 0.075, 0, Math.PI * 2);
+                    ctx.fill();
+
+                    ctx.fillStyle = '#1e293b';
+                    ctx.beginPath();
+                    ctx.arc(ex + lookDx * s * 0.028, ey + lookDy * s * 0.025, s * 0.04, 0, Math.PI * 2);
+                    ctx.fill();
+
+                    // Riflesso luce negli occhi
+                    ctx.fillStyle = '#ffffff';
+                    ctx.beginPath();
+                    ctx.arc(ex + lookDx * s * 0.028 - 2, ey + lookDy * s * 0.025 - 2, s * 0.015, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+            });
+
+            // 10. Cappello di Babbo Natale con pon-pon
+            // Parte rossa del cappello
+            ctx.fillStyle = '#dc2626';
+            ctx.beginPath();
+            ctx.moveTo(cx - s * 0.64, cy - s * 0.34);
+            ctx.quadraticCurveTo(cx - s * 0.2, cy - s * 1.18, cx + s * 0.78, cy - s * 0.72);
+            ctx.quadraticCurveTo(cx + s * 0.92, cy - s * 0.45, cx + s * 0.85, cy - s * 0.25);
+            ctx.quadraticCurveTo(cx + s * 0.65, cy - s * 0.45, cx + s * 0.58, cy - s * 0.34);
+            ctx.closePath();
+            ctx.fill();
+
+            // Fascia bianca soffice del cappello
+            ctx.fillStyle = '#ffffff';
+            ctx.beginPath();
+            ctx.roundRect(cx - s * 0.69, cy - s * 0.43, s * 1.38, s * 0.21, 24);
+            ctx.fill();
+
+            // Pon-pon bianco oscillante
+            const pomBounce = Math.sin(state.time * 0.06) * 4;
+            ctx.fillStyle = '#ffffff';
+            ctx.beginPath();
+            ctx.arc(cx + s * 0.86, cy - s * 0.22 + pomBounce, s * 0.14, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.restore();
+        }
+
+        // Disegna particelle volanti (peli tagliati, bolle di schiuma, brillantini)
+        function drawParticles() {
+            for (let i = state.particles.length - 1; i >= 0; i--) {
+                const p = state.particles[i];
+                p.x += p.vx;
+                p.y += p.vy;
+                p.alpha -= 0.025;
+                if (p.alpha <= 0) {
+                    state.particles.splice(i, 1);
+                    continue;
+                }
+                ctx.save();
+                ctx.globalAlpha = p.alpha;
+                ctx.fillStyle = p.color;
+                ctx.beginPath();
+                ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.restore();
+            }
+        }
+
+        // Disegna lo strumento personalizzato al posto del cursore
+        function drawToolCursor() {
+            if (!state.pointer.active) return;
+            const { x, y, isDown } = state.pointer;
+
+            ctx.save();
+            ctx.translate(x, y);
+            if (isDown) {
+                ctx.rotate(-0.25);
+                ctx.scale(0.92, 0.92);
+            }
+
+            // Cerchio guida raggio azione
+            ctx.strokeStyle = 'rgba(255, 255, 255, 0.45)';
+            ctx.lineWidth = 2;
+            ctx.setLineDash([4, 4]);
+            ctx.beginPath();
+            ctx.arc(0, 0, state.faceScale * 0.16, 0, Math.PI * 2);
+            ctx.stroke();
+            ctx.setLineDash([]);
+
+            // Icona strumento
+            const icons = {
+                foam: '🖌️',
+                razor: '🪒',
+                scissors: '✂️',
+                towel: '🧖‍♂️',
+                spray: '✨'
+            };
+            ctx.font = '34px sans-serif';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText(icons[state.tool] || '🪒', 6, -6);
+            ctx.restore();
+        }
+
+        // Loop principale di animazione
+        function gameLoop() {
+            state.time++;
+
+            if (state.expressionTimer > 0) {
+                state.expressionTimer -= 16;
+                if (state.expressionTimer <= 0) {
+                    state.expression = 'happy';
+                }
+            }
+            if (state.speechTimer > 0) {
+                state.speechTimer -= 16;
+                if (state.speechTimer <= 0) {
+                    speechEl.style.opacity = '0';
+                }
+            }
+
+            const rect = canvas.parentElement.getBoundingClientRect();
+            const w = rect.width;
+            const h = rect.height;
+
+            ctx.clearRect(0, 0, w, h);
+            drawBackground(w, h);
+            drawSanta(w, h);
+            drawParticles();
+            drawToolCursor();
+
+            requestAnimationFrame(gameLoop);
+        }
+
+        // Gestione eventi Mouse e Touch
+        function getCanvasCoords(e) {
+            const rect = canvas.getBoundingClientRect();
+            const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+            const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+            return {
+                x: clientX - rect.left,
+                y: clientY - rect.top
+            };
+        }
+
+        function handleStart(e) {
+            if (e.cancelable) e.preventDefault();
+            initAudio();
+            const pos = getCanvasCoords(e);
+            state.pointer.x = pos.x;
+            state.pointer.y = pos.y;
+            state.pointer.isDown = true;
+            state.pointer.active = true;
+            applyToolAt(pos.x, pos.y);
+        }
+
+        function handleMove(e) {
+            if (e.cancelable) e.preventDefault();
+            const pos = getCanvasCoords(e);
+            state.pointer.x = pos.x;
+            state.pointer.y = pos.y;
+            state.pointer.active = true;
+            if (state.pointer.isDown) {
+                applyToolAt(pos.x, pos.y);
+            }
+        }
+
+        function handleEnd() {
+            state.pointer.isDown = false;
+        }
+
+        canvas.addEventListener('mousedown', handleStart);
+        canvas.addEventListener('mousemove', handleMove);
+        window.addEventListener('mouseup', handleEnd);
+
+        canvas.addEventListener('touchstart', handleStart, { passive: false });
+        canvas.addEventListener('touchmove', handleMove, { passive: false });
+        window.addEventListener('touchend', handleEnd);
+
+        // Controlli UI: Selezione strumenti
+        document.querySelectorAll('[data-tool]').forEach(btn => {
+            btn.addEventListener('click', () => {
+                document.querySelectorAll('[data-tool]').forEach(b => b.classList.remove('active'));
+                btn.classList.add('active');
+                state.tool = btn.dataset.tool;
+                initAudio();
+                playSound('foam');
+
+                const tips = {
+                    foam: '🧴 Passa il pennello sulla barba per mettere la schiuma!',
+                    razor: '🪒 Passa il rasoio per radere la barba!',
+                    scissors: '✂️ Usa le forbici per accorciare la barba con stile!',
+                    towel: '🧖‍♂️ Passa il panno caldo per pulire e profumare!',
+                    spray: '✨ Spruzza la magia per far ricrescere la barba!'
+                };
+                setSantaSpeech(tips[state.tool], 'happy', 2200);
+            });
+        });
+
+        // Selettore Stile / Sfida
+        document.getElementById('styleSelect').addEventListener('change', (e) => {
+            state.styleTarget = e.target.value;
+            updateStyleProgress();
+            const intros = {
+                free: '🎨 Sbizzarrisciti come vuoi con la mia barba!',
+                clean: '✨ Sfida: Fammi una rasatura completa e liscia!',
+                mustache: '🥸 Sfida: Lascia solo i miei baffi regali!',
+                goatee: '🧔 Sfida: Fammi un pizzetto hipster alla moda!',
+                trim: '✂️ Sfida: Accorcia tutta la barba in modo ordinato!'
+            };
+            setSantaSpeech(intros[state.styleTarget], 'happy', 3200);
+        });
+
+        // Audio toggle
+        const audioBtn = document.getElementById('audioBtn');
+        audioBtn.addEventListener('click', () => {
+            state.audioEnabled = !state.audioEnabled;
+            audioBtn.textContent = state.audioEnabled ? '🔊' : '🔇';
+        });
+
+        // Reset completo
+        function resetGame() {
+            generateBeard();
+            updateStyleProgress();
+            setSantaSpeech('Ho ho ho! Barba nuova fiammante! Ripartiamo!', 'laugh', 2600);
+            playSound('bell');
+        }
+        document.getElementById('resetBtn').addEventListener('click', resetGame);
+        document.getElementById('modalResetBtn').addEventListener('click', () => {
+            document.getElementById('photoModal').classList.add('hidden');
+            document.getElementById('photoModal').classList.remove('flex');
+            resetGame();
+        });
+
+        // Scatta Foto Ricordo
+        const photoModal = document.getElementById('photoModal');
+        const snapshotImg = document.getElementById('snapshotImg');
+        const modalEvaluation = document.getElementById('modalEvaluation');
+
+        document.getElementById('photoBtn').addEventListener('click', () => {
+            playSound('bell');
+            // Temporaneamente nasconde il cursore per lo scatto pulito
+            const wasActive = state.pointer.active;
+            state.pointer.active = false;
+            const rect = canvas.parentElement.getBoundingClientRect();
+            ctx.clearRect(0, 0, rect.width, rect.height);
+            drawBackground(rect.width, rect.height);
+            drawSanta(rect.width, rect.height);
+
+            snapshotImg.src = canvas.toDataURL('image/png');
+            state.pointer.active = wasActive;
+
+            // Valutazione divertente
+            const remainingHairs = state.hairs.filter(h => h.length > 0).length;
+            const totalHairs = state.hairs.length;
+            const ratio = remainingHairs / totalHairs;
+
+            if (state.foamBlobs.length > 25) {
+                modalEvaluation.textContent = '😂 Babbo Natale ha ancora tanta schiuma in faccia! Ma è simpaticissimo!';
+            } else if (ratio < 0.08) {
+                modalEvaluation.textContent = '✨ Viso liscio come un bambino! Quasi irriconoscibile!';
+            } else if (ratio < 0.55) {
+                modalEvaluation.textContent = '😎 Taglio moderno e super stiloso per consegnare i regali!';
+            } else {
+                modalEvaluation.textContent = '🎅 Look classico e soffice approvato dalle renne del Polo Nord!';
+            }
+
+            photoModal.classList.remove('hidden');
+            photoModal.classList.add('flex');
+        });
+
+        document.getElementById('closeModalBtn').addEventListener('click', () => {
+            photoModal.classList.add('hidden');
+            photoModal.classList.remove('flex');
+        });
+
+        // Avvio al caricamento finestra
+        window.onload = function () {
+            resizeCanvas();
+            initEnvironment();
+            generateBeard();
+            gameLoop();
+        };
+    </script>
+</body>
+</html>
